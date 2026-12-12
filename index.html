@@ -188,6 +188,17 @@ footer{display:flex;gap:14px;padding:3px 8px;background:#f6f8fa;border-top:1px s
 #lyrCtx button:disabled{color:#8c959f;cursor:default}
 #lyrCtx hr{border:0;border-top:1px solid #eaeef2;margin:4px 0}
 #lyrCtx kbd{font-size:11px;color:#57606a}
+#propDlg .pdM{width:600px;max-width:96vw;height:min(640px,85vh)}
+#propDlg .pdM h3{display:flex;align-items:center}
+#propDlg .pdTabs{display:flex;gap:2px;padding:6px 10px 0;border-bottom:1px solid #d0d7de;overflow-x:auto}
+#propDlg .pdTabs button{background:none;border:1px solid transparent;border-bottom:0;border-radius:6px 6px 0 0;padding:6px 12px;cursor:pointer;color:#57606a;font:inherit;white-space:nowrap}
+#propDlg .pdTabs button.on{background:#fff;border-color:#d0d7de;color:#1f2328;font-weight:600;margin-bottom:-1px}
+#propDlg .pdBody{flex:1;overflow:auto;padding:12px 14px}
+#propDlg .pdBody:not([data-tab=sym]):not([data-tab=lbl]) #pdStyleSlot{display:none}
+#propDlg .pdBody[data-tab=sym] #style .pdLbl,#propDlg .pdBody[data-tab=lbl] #style .pdSym{display:none}
+#propDlg .pdT{border-collapse:collapse;width:100%;margin:4px 0 8px;font-size:13px}
+#propDlg .pdT th,#propDlg .pdT td{text-align:left;padding:5px 8px;border-bottom:1px solid #eaeef2;vertical-align:top}
+#propDlg .pdT tbody th{width:160px;color:#57606a;font-weight:600}
 .betaTag{margin-left:6px;font-size:10px;font-weight:600;background:#d4a72c;color:#24292f;border-radius:3px;padding:1px 5px;vertical-align:middle}
 </style>
 </head>
@@ -6263,7 +6274,15 @@ Exportar › Salvar como…|Export › Save as…|Exportar › Guardar como…
 Propriedades…|Properties…|Propiedades…
 Renomear camada…|Rename layer…|Renombrar capa…
 Remover camada|Remove layer|Eliminar capa
-teste|test|prueba`;
+teste|test|prueba
+Propriedades da camada|Layer properties|Propiedades de la capa
+Informações|Information|Información
+Fonte|Source|Fuente
+Simbologia|Symbology|Simbología
+Campos|Fields|Campos
++ Novo campo…|+ New field…|+ Nuevo campo…
+Remover campo…|Remove field…|Eliminar campo…
+Conferir o SRC…|Check the CRS…|Verificar el SRC…`;
 const I18N={lang:'pt',map:null,obs:null,LANGS:{pt:'Português',es:'Español',en:'English'}};
 function i18nMap(l){const m=new Map(),k=l==='en'?1:l==='es'?2:0;if(!k)return m;for(const ln of I18N_RAW.split('\n')){const a=ln.split('|');if(a.length===3&&a[k]&&a[k]!==a[0])m.set(a[0],a[k])}return m}
 const I18N_SKIP='svg,canvas,textarea,script,style,td,th,[contenteditable],[data-noi18n],#layoutView,#tableView,#bmAttr,.toast';
@@ -6556,10 +6575,76 @@ function ctxOpen(L,x,y){
  lyrCtx.style.left=Math.max(4,Math.min(x,innerWidth-w-4))+'px';lyrCtx.style.top=Math.max(4,Math.min(y,innerHeight-h-4))+'px';
  lyrCtx.querySelector('button:not(:disabled)')?.focus()}
 
-function openProps(L){
- ctxSetActive(L);if(S.tab!=='map')setTab('map');document.body.classList.add('sideOpen');
- const sec=$('#styleSec');sec.scrollIntoView({block:'start'});sec.style.outline='2px solid #1f6feb';setTimeout(()=>sec.style.outline='',1600);
- toast('No QGIS: clique duplo na camada abre “Propriedades da camada”, com as abas Simbologia, Rótulos e Campos. Aqui, as mesmas opções ficam no painel “Estilo da camada”.',7000)}
+/* ---------- 3. janela Propriedades da camada (abas do QGIS) ---------- */
+// O painel "Estilo da camada" é levado para dentro da janela enquanto ela está aberta e volta ao fechar:
+// é o mesmo painel, com os mesmos controles, dividido nas abas Simbologia e Rótulos.
+const PD={el:null,L:null,tab:'sym',home:null,ph:null};
+const GT_NOME={polygon:'Polígono',line:'Linha',point:'Ponto',raster:'Raster (imagem)'};
+function pdTabs(L){const r=L.gtype==='raster';return[['info','Informações'],['src','Fonte'],['sym','Simbologia']].concat(r?[]:[['lbl','Rótulos'],['fld','Campos']])}
+function pdInfoHTML(L){
+ const bb=dataExtentOf(L),f2=v=>fmt(v,2),r=L.gtype==='raster',R=L.ras;
+ const rows=[['Nome',esc(L.name)],['Tipo',GT_NOME[L.gtype]||L.gtype]];
+ if(r)rows.push(['Tamanho',`${R.W} × ${R.H} pixels`],['Bandas',`${R.bands.length}${R.names&&R.names.length?' ('+R.names.map(esc).join(', ')+')':''}`]);
+ else rows.push(['Feições',String(L.feats.length)],['Campos',String(L.fields.length)]);
+ rows.push(['SRC de origem',esc(L.srcCrs||'—')],['SRC do projeto',esc(crsName(S.crs))+(crsEPSG(S.crs)?` (EPSG:${crsEPSG(S.crs)})`:'')]);
+ if(bb&&bb.every(Number.isFinite))rows.push(['Extensão (projeto)',`x: ${f2(bb[0])} a ${f2(bb[2])}<br>y: ${f2(bb[1])} a ${f2(bb[3])}`]);
+ if(!r)rows.push(['Em edição',ED.l===L.id?'sim':'não']);
+ return `<table class="pdT"><tbody>${rows.map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</tbody></table><p class="muted">No QGIS: Propriedades da camada › Informações.</p>`}
+function pdSrcHTML(L){
+ return `<div class="row"><label>Nome da camada</label><input type="text" id="pdName" value="${esc(L.name)}" style="flex:1"></div>
+ <div class="row"><label>SRC de origem</label><span>${esc(L.srcCrs||'—')}</span></div>
+ <div class="row"><label>SRC do projeto</label><span style="flex:1">${esc(crsName(S.crs))}${crsEPSG(S.crs)?` (EPSG:${crsEPSG(S.crs)})`:''}</span><button class="sm" id="pdSrcBtn">Conferir o SRC…</button></div>
+ <p class="muted">O CartoLab converte cada camada para o SRC do projeto ao abri-la. No QGIS, essa conversão acontece na hora de desenhar; o SRC da camada fica na aba Fonte e o do projeto, no canto inferior direito da janela.</p>`}
+function pdFldHTML(L){
+ const tp={N:'Número',C:'Texto'};
+ return `<div class="row" style="gap:6px"><button class="sm" data-pf="addf">+ Novo campo…</button><button class="sm" data-pf="delf" ${L.fields.length?'':'disabled'}>Remover campo…</button><button class="sm" data-pf="calc">Calculadora de campo…</button>${L.gtype==='polygon'?'<button class="sm" data-pf="area">Calcular área (ha)</button>':''}</div>
+ ${L.fields.length?`<table class="pdT"><thead><tr><th>#</th><th>Nome</th><th>Tipo</th></tr></thead><tbody>${L.fields.map((f,i)=>`<tr><td>${i+1}</td><td>${esc(f.name)}</td><td>${tp[f.t]||esc(f.t)}</td></tr>`).join('')}</tbody></table>`:'<p class="muted">Esta camada ainda não tem campos.</p>'}
+ <p class="muted">Como no QGIS, criar ou remover campos liga a edição da camada.</p>`}
+function pdSplitStyle(){const st=$('#style');if(!st||!PD.el)return;let lbl=false;
+ for(const c of st.children){const hasL=!!c.querySelector?.('[data-lk]');if(c.tagName==='H4'&&c.nextElementSibling&&c.nextElementSibling.querySelector('[data-lk]'))lbl=true;else if(!hasL)lbl=false;c.classList.toggle('pdLbl',lbl||hasL);c.classList.toggle('pdSym',!(lbl||hasL))}}
+function pdRender(){if(!PD.el)return;const L=layerById(PD.L);if(!L)return closeProps();
+ const tabs=pdTabs(L);if(!tabs.some(t=>t[0]===PD.tab))PD.tab='sym';
+ PD.el.querySelector('h3 span').textContent=`Propriedades da camada — ${L.name}`;
+ PD.el.querySelector('.pdTabs').innerHTML=tabs.map(([k,t])=>`<button role="tab" data-pt="${k}" aria-selected="${k===PD.tab}" class="${k===PD.tab?'on':''}">${t}</button>`).join('');
+ PD.el.querySelector('.pdBody').dataset.tab=PD.tab;
+ PD.el.querySelector('#pdInfo').innerHTML=PD.tab==='info'?pdInfoHTML(L):'';
+ PD.el.querySelector('#pdSrc').innerHTML=PD.tab==='src'?pdSrcHTML(L):'';
+ PD.el.querySelector('#pdFld').innerHTML=PD.tab==='fld'?pdFldHTML(L):'';
+ pdSplitStyle()}
+function openProps(L,tab){
+ if(!L)return;ctxSetActive(L);if(S.tab!=='map')setTab('map');document.body.classList.remove('sideOpen');
+ if(tab)PD.tab=tab;
+ if(!PD.el){
+  const st=$('#style');PD.home=st.parentElement;PD.ph=document.createElement('p');PD.ph.className='muted';PD.ph.textContent='O estilo está aberto na janela Propriedades da camada.';
+  const bg=document.createElement('div');bg.className='modal-bg';bg.id='propDlg';
+  bg.innerHTML=`<div class="modal pdM" role="dialog" aria-modal="true"><h3><span></span></h3><div class="pdTabs" role="tablist"></div><div class="mb pdBody"><div id="pdInfo"></div><div id="pdSrc"></div><div id="pdStyleSlot"></div><div id="pdFld"></div></div><div class="mf"><span class="muted" style="margin-right:auto;font-size:12px">As alterações valem na hora (no QGIS: Aplicar ou OK).</span><button class="pri" data-pclose="1">Fechar</button></div></div>`;
+  document.body.append(bg);PD.el=bg;
+  st.before(PD.ph);bg.querySelector('#pdStyleSlot').append(st);
+  bg.addEventListener('click',pdClick);bg.addEventListener('change',pdChange)}
+ PD.L=L.id;renderStyle();pdRender();
+ PD.el.querySelector('.pdTabs button.on')?.focus()}
+function closeProps(){if(!PD.el)return;const st=$('#style');
+ if(PD.ph&&PD.ph.parentElement){PD.ph.replaceWith(st)}else if(PD.home)PD.home.append(st);
+ st.querySelectorAll('.pdSym,.pdLbl').forEach(c=>c.classList.remove('pdSym','pdLbl'));
+ PD.el.remove();PD.el=null;PD.L=null;renderStyle()}
+async function pdClick(e){
+ if(e.target.closest('[data-pclose]'))return closeProps();
+ const tb=e.target.closest('[data-pt]');if(tb){PD.tab=tb.dataset.pt;pdRender();PD.el.querySelector(`[data-pt="${PD.tab}"]`)?.focus();return}
+ if(e.target.id==='pdSrcBtn'){srcAssistant();return}
+ const f=e.target.closest('[data-pf]');if(f&&!f.disabled){const L=layerById(PD.L);if(!L)return;
+  if(f.dataset.pf==='calc'){if(!startEditing(L))return;fieldCalc();return}
+  // mesmas ações da barra da tabela de atributos
+  const b=document.createElement('button');b.dataset.t=f.dataset.pf;b.hidden=true;$('#attrBar').append(b);b.click();b.remove()}}
+function pdChange(e){if(e.target.id!=='pdName')return;const L=layerById(PD.L),n=e.target.value.trim();if(!L||!n||n===L.name)return;
+ if(L.style.legendName===L.name)L.style.legendName=n;L.name=n;S.dirty=true;renderLayers();renderStyle();renderTable();invalidateLayout();pdRender()}
+{const rs0=renderStyle;renderStyle=function(){const r=rs0.apply(this,arguments);if(PD.el){if(S.active!==PD.L&&layerById(S.active))PD.L=S.active;pdRender()}return r}}
+document.addEventListener('keydown',e=>{if(!PD.el)return;const bgs=document.querySelectorAll('.modal-bg');if(bgs[bgs.length-1]!==PD.el)return;
+ if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();closeProps()}
+ else if((e.key==='ArrowRight'||e.key==='ArrowLeft')&&e.target.closest('.pdTabs')){const bs=[...PD.el.querySelectorAll('.pdTabs button')],i=bs.indexOf(e.target),n=bs[(i+(e.key==='ArrowRight'?1:-1)+bs.length)%bs.length];n.click()}},true);
+
+// ações da tabela que mudam a estrutura ou os dados também ligam a edição, como no QGIS
+$('#attrBar').addEventListener('click',e=>{const t=e.target.dataset.t;if(!['addf','delf','delr','area','calc'].includes(t))return;const L=activeLayer();
+ if(L&&L.gtype!=='raster'&&ED.l!==L.id&&!startEditing(L)){e.stopImmediatePropagation();e.preventDefault()}},true);
 
 async function exportAs(L){
  if(L.gtype==='raster'){if(typeof rasExportDialog==='function')return rasExportDialog(L);return}
@@ -6580,7 +6665,7 @@ lyrCtx.addEventListener('click',async e=>{const b=e.target.closest('button[data-
  else if(c==='edit')toggleEditing(L);
  else if(c==='save')saveEdits();
  else if(c==='export')exportAs(L);
- else if(c==='props')openProps(L);
+ else if(c==='props')openProps(L,'sym');
  else if(c==='rename')row?.querySelector('[data-a="rn"]')?.click();
  else if(c==='remove')row?.querySelector('[data-a="rm"]')?.click()});
 lyrCtx.addEventListener('keydown',e=>{const bs=[...lyrCtx.querySelectorAll('button:not(:disabled)')],i=bs.indexOf(document.activeElement);
@@ -6604,7 +6689,7 @@ layers.addEventListener('contextmenu',e=>{const row=e.target.closest('.lyr');if(
  layers.addEventListener('click',e=>{const row=e.target.closest('.lyr');setTimeout(edActiveChanged,0);
   if(!row||e.target.closest('button,input')){last={id:null,t:0};return}
   const id=row.dataset.id,now=performance.now();
-  if(last.id===id&&now-last.t<450){last={id:null,t:0};const L=layerById(id);if(L)openProps(L)}else last={id,t:now}})}
+  if(last.id===id&&now-last.t<450){last={id:null,t:0};const L=layerById(id);if(L)openProps(L,'sym')}else last={id,t:now}})}
 
 // F6: tabela de atributos da camada ativa (atalho do QGIS)
 document.addEventListener('keydown',e=>{const tag=document.activeElement.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||document.querySelector('.modal-bg'))return;

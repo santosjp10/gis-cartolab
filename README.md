@@ -18,7 +18,14 @@ Ao desligar a edição com alterações, o programa pergunta: *Salvar edições*
 Desenhar, Editar geometria e editar uma célula da tabela ligam a edição sozinhos, com um aviso que explica o passo do QGIS.
 Só uma camada fica em edição por vez. Para editar outra com alterações pendentes, é preciso salvar ou descartar antes.
 
-**3. Atalho F6** abre a tabela de atributos da camada ativa, como no QGIS.
+**3. Janela Propriedades da camada, com as abas do QGIS.** Abre com clique duplo na camada ou pelo menu de contexto › Propriedades…
+- *Informações*: tipo, número de feições ou tamanho da imagem, campos, SRC de origem e do projeto, extensão.
+- *Fonte*: nome da camada, SRC de origem e do projeto, com o botão Conferir o SRC.
+- *Simbologia* e *Rótulos*: o mesmo painel Estilo da camada, dividido em duas abas. As alterações valem na hora.
+- *Campos*: lista de campos com Novo campo, Remover campo, Calculadora de campo e Calcular área.
+O painel lateral continua funcionando como antes. Criar, remover ou calcular campos, também pela tabela de atributos, liga a edição da camada, como no QGIS.
+
+**4. Atalho F6** abre a tabela de atributos da camada ativa, como no QGIS.
 
 **Correção:** cancelar com Esc a edição de uma célula da tabela gerava um erro interno (presente na 3.0.14).
 
