@@ -1185,7 +1185,7 @@ async function installLocal(){const local=location.protocol==='file:';const isWi
  const r=await modal('Instalar na área de trabalho',body,[{t:'Fechar',v:null},{t:'Instalador Linux (.sh)',primary:!isWin,v:'lin'},{t:'Instalador Windows (.bat)',primary:isWin,v:'win'}]);
  if(r==='win')download('instalar_CartoLab.bat',new Blob([winInstaller()],{type:'application/octet-stream'}));if(r==='lin')download('instalar_CartoLab.sh',new Blob([linuxInstaller()],{type:'text/x-sh'}))}
 /* ============ aplicativo web instalável (PWA) ============ */
-const APP_VERSION='3.2.0-teste';const CL_CRED={autor:'Jacinto Pereira Santos',inst:'Universidade Federal do Tocantins (UFT)',url:'https://santosjp10.github.io/cartolab/',marca:'CLJPS-UFT-2026'};const clCred=()=>{try{const a=decodeURIComponent(escape(atob('SmFjaW50byBQZXJlaXJhIFNhbnRvc3xVbml2ZXJzaWRhZGUgRmVkZXJhbCBkbyBUb2NhbnRpbnMgKFVGVCl8aHR0cHM6Ly9zYW50b3NqcDEwLmdpdGh1Yi5pby9jYXJ0b2xhYi98Q0xKUFMtVUZULTIwMjY='))).split('|');return{autor:a[0],inst:a[1],url:a[2],marca:a[3]}}catch(e){return CL_CRED}},clAscii=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[–—]/g,'-').replace(/[^\x20-\x7e]/g,'?'),clCredTxt=()=>{const c=clCred();return`CartoLab ${APP_VERSION} — ${c.autor}, ${c.inst} — ${c.url}`};/* CLJPS-UFT-2026 */const _clv='3.2.0-teste';
+const APP_VERSION='3.3.0-teste';const CL_CRED={autor:'Jacinto Pereira Santos',inst:'Universidade Federal do Tocantins (UFT)',url:'https://santosjp10.github.io/cartolab/',marca:'CLJPS-UFT-2026'};const clCred=()=>{try{const a=decodeURIComponent(escape(atob('SmFjaW50byBQZXJlaXJhIFNhbnRvc3xVbml2ZXJzaWRhZGUgRmVkZXJhbCBkbyBUb2NhbnRpbnMgKFVGVCl8aHR0cHM6Ly9zYW50b3NqcDEwLmdpdGh1Yi5pby9jYXJ0b2xhYi98Q0xKUFMtVUZULTIwMjY='))).split('|');return{autor:a[0],inst:a[1],url:a[2],marca:a[3]}}catch(e){return CL_CRED}},clAscii=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[–—]/g,'-').replace(/[^\x20-\x7e]/g,'?'),clCredTxt=()=>{const c=clCred();return`CartoLab ${APP_VERSION} — ${c.autor}, ${c.inst} — ${c.url}`};/* CLJPS-UFT-2026 */const _clv='3.3.0-teste';
 const WEB=/^https?:$/.test(location.protocol);
 const STANDALONE=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone===true;
 let installEvt=null;
@@ -3001,7 +3001,7 @@ function supStep2(){const polys=S.layers.filter(l=>(l.gtype==='polygon'||l.gtype
  <div class="row"><label style="min-width:0"><input type="radio" name="sfrom" data-c="sfrom" value="draw" ${src==='draw'?'checked':''}> Desenhar no mapa</label><label style="min-width:0"><input type="radio" name="sfrom" data-c="sfrom" value="layer" ${src!=='draw'?'checked':''} ${polys.length?'':'disabled'}> Usar uma camada (polígonos ou pontos de campo)</label></div>`;
  if(src!=='draw'){h+=`<div class="row"><select data-c="slayer" style="flex:1">${polys.map(l=>`<option value="${l.id}" ${src===l.id?'selected':''}>${esc(l.name)} (${l.feats.length})</option>`).join('')}</select><select data-c="sfield">${L?L.fields.map(f=>`<option ${CL.sfield===f.name?'selected':''}>${esc(f.name)}</option>`).join(''):''}</select></div>`}
  h+=`<datalist id="clThemes">${THEME_SUG.map(t=>`<option value="${esc(t)}">`).join('')}</datalist><table class="clt"><thead><tr><th></th><th>Classe</th><th>Polígonos</th>${s?'<th>Pixels</th>':''}<th></th></tr></thead><tbody>${CL.sc.map((c,i)=>`<tr class="${CL.cur===i&&src==='draw'?'hi':''}"><td><input type="color" data-c="scol" data-k="${i}" value="${c.color}"></td><td>${src==='draw'?`<input type="text" list="clThemes" data-c="sname" data-k="${i}" value="${esc(c.name)}" style="width:120px">`:esc(c.name)}</td><td style="text-align:right">${cnt.get(c.name)||0}</td>${s?`<td style="text-align:right">${fmt(s.cnt[i]||0)}</td>`:''}<td>${src==='draw'?`<button class="sm ${CL.cur===i&&S.tool==='draw'?'on':''}" data-c="sdraw" data-k="${i}">Desenhar</button><button class="sm" data-c="sdel" data-k="${i}" title="Remover a classe">✕</button>`:''}</td></tr>`).join('')}</tbody></table>
- <div class="clact" style="flex-wrap:wrap">${src==='draw'?'<button data-c="sadd">+ Classe</button><button class="sm" data-c="themes-edit" title="Editar a lista de temas sugeridos">Lista de temas…</button>':''}<button class="pri" data-c="sana">Analisar amostras</button>${s?'<button data-c="go" data-s="3">Próxima etapa →</button>':''}</div>`;
+ ${src==='draw'&&typeof supSqHTML==='function'?supSqHTML():''}<div class="clact" style="flex-wrap:wrap">${src==='draw'?'<button data-c="sadd">+ Classe</button><button class="sm" data-c="themes-edit" title="Editar a lista de temas sugeridos">Lista de temas…</button>':''}<button class="pri" data-c="sana">Analisar amostras</button>${s?'<button data-c="go" data-s="3">Próxima etapa →</button>':''}</div>`;
  if(s){const K=CL.sc.length,J=s.jm;h+=`<h5>Assinaturas espectrais das amostras</h5>${supSigSVG(s)}<h5>Separabilidade (Jeffries–Matusita)</h5><p class="cltx muted">De 0 a 2. Acima de 1,9: classes bem separadas; entre 1,0 e 1,9: confusão possível; abaixo de 1,0: as amostras se confundem (reveja-as ou junte as classes).</p>
   <div style="overflow:auto"><table class="clt jm"><thead><tr><th></th>${CL.sc.map((c,i)=>`<th title="${esc(c.name)}">${i+1}</th>`).join('')}</tr></thead><tbody>${CL.sc.map((c,a)=>`<tr><th style="white-space:nowrap">${a+1}. ${esc(c.name)}</th>${CL.sc.map((_,b)=>{if(a===b)return'<td style="background:#f6f8fa"></td>';const v=J[a*K+b];return`<td style="text-align:right;background:${v<1?'#ffd8d3':v<1.9?'#fff1c2':'#e6f4ea'}">${fmt(v,2)}</td>`}).join('')}</tr>`).join('')}</tbody></table></div>
   ${s.warn?`<p class="cltx" style="color:#9a6700">⚠ ${s.warn}</p>`:''}`}
@@ -6538,6 +6538,7 @@ async function toggleEditing(L){
 
 // desenhar e editar geometria ligam a edição da camada ativa, como lembrete do passo do QGIS
 function needEdit(L){if(!L||L.gtype==='raster'||ED.l===L.id)return true;
+ if(typeof CL!=='undefined'&&L.id===CL.sampLid)return startEditing(L,true);
  if(QM.on){toast(`Modo QGIS: ligue antes a edição de “${L.name}” no botão Alternar edição (lápis). No QGIS, sem isso, nada pode ser alterado.`,6000);return false}
  return startEditing(L)}
 {const setTool0=setTool;setTool=function(t){
@@ -6770,6 +6771,12 @@ $('#bToolbox').onclick=()=>toolboxOpen()?closeToolbox():openToolbox();
 $('#mToolbox').onclick=()=>{document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));openToolbox()};
 document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.altKey&&(e.key==='t'||e.key==='T')){e.preventDefault();toolboxOpen()?closeToolbox():openToolbox()}});
 
+// os painéis de ferramenta sobre o mapa (Classificação, Terreno, Hidrologia, Interpolação) ficam do lado direito:
+// ao abrir um deles, a caixa de ferramentas se recolhe para não cobri-lo
+{const PANELS=['#clsPanel','#terPanel','#hydPanel','#intPanel'];let was=new Set();
+ const chk=()=>{const now=new Set(PANELS.filter(sel=>{const p=document.querySelector(sel);return p&&p.style.display!=='none'&&p.offsetParent!==null}));
+  const opened=[...now].some(x=>!was.has(x));was=now;if(opened&&toolboxOpen()){closeToolbox();toast('Caixa de ferramentas recolhida para não cobrir o painel. Ctrl+Alt+T reabre.',3500)}};
+ new MutationObserver(chk).observe($('#mapView'),{childList:true,subtree:true,attributes:true,attributeFilter:['style']})}
 /* ---------- 5. SRC clicável na barra de status ---------- */
 {const st=$('#stInfo');st.style.cursor='pointer';st.title='Clique para conferir o SRC do projeto (no QGIS: botão do SRC no canto inferior direito)';st.setAttribute('role','button');st.tabIndex=0;
  st.addEventListener('click',()=>srcAssistant());st.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();srcAssistant()}})}
@@ -6798,6 +6805,36 @@ $('#mQgisMode').onclick=()=>{document.querySelectorAll('.menu.open').forEach(m=>
 $('#qmTag').onclick=()=>setQgisMode(false);
 try{QM.on=localStorage.getItem('cartolab-teste.modoQgis')==='1'}catch(e){}
 qmApply();
+
+/* ---------- 7. classificação supervisionada: amostra com um clique ---------- */
+// Além do polígono desenhado vértice a vértice, a amostra pode ser um quadrado de n × n pixels
+// (2×2 = 4 até 6×6 = 36), alinhado à grade da imagem e centrado no ponto clicado.
+CL.sqn=CL.sqn||0;
+const SQ_OPTS=[[0,'Polígono livre (vértice a vértice)'],[2,'1 clique: 2 × 2 = 4 pixels'],[3,'1 clique: 3 × 3 = 9 pixels'],[4,'1 clique: 4 × 4 = 16 pixels'],[5,'1 clique: 5 × 5 = 25 pixels'],[6,'1 clique: 6 × 6 = 36 pixels']];
+window.supSqHTML=()=>`<div class="row" style="margin:6px 0"><label style="min-width:0">Forma da amostra</label><select data-c="sqn">${SQ_OPTS.map(([v,t])=>`<option value="${v}" ${+CL.sqn===v?'selected':''}>${t}</option>`).join('')}</select></div>${CL.sqn?`<p class="muted" style="margin:0 0 6px">Clique no meio de uma área homogênea: o quadrado segue a grade dos pixels da imagem e evita a borda entre alvos (pixels mistos). Prefira muitas amostras pequenas, bem espalhadas pela imagem.</p>`:''}`;
+function supGrid(){if(CL.G&&CL.G.rx)return CL.G;const v=CL.sel&&[...CL.sel][0];const b=v&&bandOf(v);if(b&&b.L)return gridOf(b.L);const R=S.layers.find(l=>l.gtype==='raster'&&l.visible);return R?gridOf(R):null}
+function supSquareAt(x,y,n){const G=supGrid();if(!G)return toast('Escolha a imagem na etapa 1 antes de coletar amostras.',4000);
+ const cf=(x-G.x0)/G.rx,rf=(G.y0-y)/G.ry;if(cf<0||rf<0||cf>G.W||rf>G.H)return toast('Clique dentro da imagem.',3000);
+ const c0=Math.max(0,Math.min(G.W-n,Math.round(cf-n/2))),r0=Math.max(0,Math.min(G.H-n,Math.round(rf-n/2)));
+ const X0=G.x0+c0*G.rx,X1=G.x0+(c0+n)*G.rx,Y0=G.y0-r0*G.ry,Y1=G.y0-(r0+n)*G.ry;
+ return[[[X0,Y0],[X1,Y0],[X1,Y1],[X0,Y1],[X0,Y0]]]}
+{const dc0=drawClick;drawClick=function(sx,sy,ev){const L=activeLayer();
+ if(CL.mode==='sup'&&CL.sqn>0&&L&&L.id===CL.sampLid&&CL.cur!=null&&CL.sc[CL.cur]){const[x,y]=s2w(sx,sy),g=supSquareAt(x,y,+CL.sqn);if(g)addDrawnFeature(L,g);return}
+ return dc0.apply(this,arguments)}}
+{const sc0=supChange;supChange=function(c,t){if(c==='sqn'){CL.sqn=+t.value;if(S.tool==='draw'&&S.draw){S.draw.pts=[]}if(S.tool==='draw')updDrawBox();clsRender();redraw();return true}return sc0.apply(this,arguments)}}
+{const sk0=supClick;supClick=function(c,b){const r=sk0.apply(this,arguments);if(c==='sdraw'&&CL.sqn>0&&CL.sc[CL.cur])toast(`Amostras de “${CL.sc[CL.cur].name}”: um clique cria um quadrado de ${CL.sqn} × ${CL.sqn} = ${CL.sqn*CL.sqn} pixels. Ctrl+Z desfaz a última.`,6000);return r}}
+{const ud0=updDrawBox;updDrawBox=function(){const r=ud0.apply(this,arguments);const L=activeLayer(),bx=$('#drawBox');
+ if(bx&&S.tool==='draw'&&CL.mode==='sup'&&CL.sqn>0&&L&&L.id===CL.sampLid&&CL.sc[CL.cur]){const n=+CL.sqn;bx.innerHTML=`<b>Amostras de “${esc(CL.sc[CL.cur].name)}”</b><br>Um clique cria um quadrado de ${n} × ${n} = ${n*n} pixels, alinhado à grade da imagem.<br><span class="muted">Ctrl+Z desfaz a última amostra.</span>`;bx.style.display='block'}return r}}
+// prévia do quadrado sob o cursor
+{const G0={on:false,g:null};
+ const cvs=$('#cv');cvs.addEventListener('pointermove',e=>{if(!(CL.mode==='sup'&&CL.sqn>0&&S.tool==='draw'&&activeLayer()&&activeLayer().id===CL.sampLid)){if(G0.g){G0.g=null;redraw()}return}
+  const r=cvs.getBoundingClientRect(),[x,y]=s2w(e.clientX-r.left,e.clientY-r.top),G=supGrid();if(!G)return;const n=+CL.sqn,cf=(x-G.x0)/G.rx,rf=(G.y0-y)/G.ry;
+  if(cf<0||rf<0||cf>G.W||rf>G.H){if(G0.g){G0.g=null;redraw()}return}
+  const c0=Math.max(0,Math.min(G.W-n,Math.round(cf-n/2))),r0=Math.max(0,Math.min(G.H-n,Math.round(rf-n/2)));const k=c0+','+r0+','+n;if(G0.k===k)return;G0.k=k;
+  G0.g=[G.x0+c0*G.rx,G.y0-r0*G.ry,G.x0+(c0+n)*G.rx,G.y0-(r0+n)*G.ry];redraw()});
+ cvs.addEventListener('pointerleave',()=>{if(G0.g){G0.g=null;G0.k=null;redraw()}});
+ const dm0=drawMap;drawMap=function(){const r=dm0.apply(this,arguments);if(G0.g&&CL.sqn>0&&S.tool==='draw'){const ctx=cvs.getContext('2d'),[a,b]=w2s(G0.g[0],G0.g[1]),[c,d]=w2s(G0.g[2],G0.g[3]),dpr=cvs.width/cvs.clientWidth||1,col=CL.sc[CL.cur]?CL.sc[CL.cur].color:'#ff0';
+  ctx.save();ctx.setTransform(dpr,0,0,dpr,0,0);ctx.lineWidth=2;ctx.strokeStyle='#000';ctx.strokeRect(a,b,c-a,d-b);ctx.setLineDash([4,3]);ctx.strokeStyle=col;ctx.strokeRect(a,b,c-a,d-b);ctx.restore()}return r}}
 
 edRefresh();renderLayers();
 }

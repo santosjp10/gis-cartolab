@@ -1,4 +1,4 @@
-# CartoLab — versão de teste 3.2 (ponte para o QGIS)
+# CartoLab — versão de teste 3.3 (ponte para o QGIS)
 
 > Esta é uma **versão de teste**, separada da versão estável (https://santosjp10.github.io/cartolab/).
 > Ela guarda projetos, salvamento automático e cópia offline **separados** da versão estável:
@@ -36,7 +36,11 @@ Lista os 75 algoritmos dos menus Geoprocessamento, Vetor e Raster, em grupos, co
 - Dicas “No QGIS:” nos botões principais, ao parar o mouse.
 - Etiqueta azul “Modo QGIS” no cabeçalho; um clique nela desliga o modo.
 
-**7. Atalho F6** abre a tabela de atributos da camada ativa, como no QGIS.
+**7. Classificação supervisionada: amostra com um clique.** Na etapa Amostras, a opção *Forma da amostra* oferece, além do polígono livre, quadrados de 2 × 2 (4), 3 × 3 (9), 4 × 4 (16), 5 × 5 (25) ou 6 × 6 (36) pixels. Um clique cria o quadrado centrado no ponto, alinhado à grade de pixels da imagem (sem pixels cortados) e empurrado para dentro junto às bordas. Uma prévia tracejada acompanha o cursor. Ctrl+Z desfaz a última amostra. No modo QGIS, a camada de amostras não exige ligar a edição antes, para não travar o passo a passo da classificação.
+
+Também: ao abrir um painel de ferramenta sobre o mapa (Classificação, Terreno, Hidrologia, Interpolação), a caixa de ferramentas se recolhe para não cobri-lo.
+
+**8. Atalho F6** abre a tabela de atributos da camada ativa, como no QGIS.
 
 **Correção:** cancelar com Esc a edição de uma célula da tabela gerava um erro interno (presente na 3.0.14).
 
