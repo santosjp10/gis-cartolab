@@ -1,4 +1,4 @@
-# CartoLab — versão de teste 3.1 (ponte para o QGIS)
+# CartoLab — versão de teste 3.2 (ponte para o QGIS)
 
 > Esta é uma **versão de teste**, separada da versão estável (https://santosjp10.github.io/cartolab/).
 > Ela guarda projetos, salvamento automático e cópia offline **separados** da versão estável:
@@ -25,7 +25,18 @@ Só uma camada fica em edição por vez. Para editar outra com alterações pend
 - *Campos*: lista de campos com Novo campo, Remover campo, Calculadora de campo e Calcular área.
 O painel lateral continua funcionando como antes. Criar, remover ou calcular campos, também pela tabela de atributos, liga a edição da camada, como no QGIS.
 
-**4. Atalho F6** abre a tabela de atributos da camada ativa, como no QGIS.
+**4. Caixa de ferramentas de processamento** (Ferramentas › Caixa de ferramentas, botão na barra do mapa ou Ctrl+Alt+T, como no QGIS).
+Lista os 75 algoritmos dos menus Geoprocessamento, Vetor e Raster, em grupos, com busca. A busca aceita o nome do CartoLab ou o nome do algoritmo no QGIS em inglês, como aparece nos tutoriais (ex.: *convex hull*, *clip*, *zonal statistics*). Guarda os 5 usados recentemente. A lista é montada a partir dos menus: um algoritmo novo num menu aparece sozinho na caixa.
+
+**5. SRC na barra de status.** Mostra o código EPSG e, com um clique, abre a conferência do SRC do projeto, como o botão do canto inferior direito do QGIS.
+
+**6. Modo QGIS** (Ferramentas › Modo QGIS; desligado por padrão, a escolha fica guardada no navegador).
+- Edição estrita: desenhar, editar vértices, mudar a tabela ou os campos só com a edição ligada antes em *Alternar edição*. No modo normal, a edição liga sozinha.
+- Caixa de ferramentas aberta ao lado do mapa (em telas largas).
+- Dicas “No QGIS:” nos botões principais, ao parar o mouse.
+- Etiqueta azul “Modo QGIS” no cabeçalho; um clique nela desliga o modo.
+
+**7. Atalho F6** abre a tabela de atributos da camada ativa, como no QGIS.
 
 **Correção:** cancelar com Esc a edição de uma célula da tabela gerava um erro interno (presente na 3.0.14).
 

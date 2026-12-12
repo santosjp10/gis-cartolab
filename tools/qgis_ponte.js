@@ -6,6 +6,7 @@
 
 /* ---------- 2. sessão de edição ---------- */
 const ED={l:null,sid:0,snap:null};
+const QM={on:false};
 let edSeq=0;
 function edClone(v){try{return structuredClone(v)}catch(e){return JSON.parse(JSON.stringify(v))}}
 function edCloneFeat(f){const o={};for(const k in f){if(k[0]==='_')continue;const v=f[k];o[k]=v&&typeof v==='object'?edClone(v):v}return o}
@@ -58,13 +59,16 @@ async function toggleEditing(L){
  startEditing(L)}
 
 // desenhar e editar geometria ligam a edição da camada ativa, como lembrete do passo do QGIS
+function needEdit(L){if(!L||L.gtype==='raster'||ED.l===L.id)return true;
+ if(QM.on){toast(`Modo QGIS: ligue antes a edição de “${L.name}” no botão Alternar edição (lápis). No QGIS, sem isso, nada pode ser alterado.`,6000);return false}
+ return startEditing(L)}
 {const setTool0=setTool;setTool=function(t){
- if(t==='draw'||t==='edit'){const L=activeLayer();if(L&&L.gtype!=='raster'&&ED.l!==L.id&&!startEditing(L))t='pan'}
+ if(t==='draw'||t==='edit'){const L=activeLayer();if(L&&!needEdit(L))t='pan'}
  return setTool0(t)}}
 
 // editar célula da tabela também pede a camada em edição
 $('#attrWrap').addEventListener('dblclick',e=>{if(!e.target.closest('td[data-f]'))return;const L=activeLayer();
- if(L&&ED.l!==L.id&&!startEditing(L)){e.stopImmediatePropagation();e.preventDefault()}},true);
+ if(L&&!needEdit(L)){e.stopImmediatePropagation();e.preventDefault()}},true);
 
 // trocar a camada ativa com Desenhar ou Editar ligados: a edição acompanha (ou o desenho para)
 function edActiveChanged(){if((S.tool==='draw'||S.tool==='edit')&&S.active!==ED.l)setTool(S.tool)}
@@ -175,7 +179,7 @@ async function pdClick(e){
  const tb=e.target.closest('[data-pt]');if(tb){PD.tab=tb.dataset.pt;pdRender();PD.el.querySelector(`[data-pt="${PD.tab}"]`)?.focus();return}
  if(e.target.id==='pdSrcBtn'){srcAssistant();return}
  const f=e.target.closest('[data-pf]');if(f&&!f.disabled){const L=layerById(PD.L);if(!L)return;
-  if(f.dataset.pf==='calc'){if(!startEditing(L))return;fieldCalc();return}
+  if(f.dataset.pf==='calc'){if(!needEdit(L))return;fieldCalc();return}
   // mesmas ações da barra da tabela de atributos
   const b=document.createElement('button');b.dataset.t=f.dataset.pf;b.hidden=true;$('#attrBar').append(b);b.click();b.remove()}}
 function pdChange(e){if(e.target.id!=='pdName')return;const L=layerById(PD.L),n=e.target.value.trim();if(!L||!n||n===L.name)return;
@@ -187,7 +191,7 @@ document.addEventListener('keydown',e=>{if(!PD.el)return;const bgs=document.quer
 
 // ações da tabela que mudam a estrutura ou os dados também ligam a edição, como no QGIS
 $('#attrBar').addEventListener('click',e=>{const t=e.target.dataset.t;if(!['addf','delf','delr','area','calc'].includes(t))return;const L=activeLayer();
- if(L&&L.gtype!=='raster'&&ED.l!==L.id&&!startEditing(L)){e.stopImmediatePropagation();e.preventDefault()}},true);
+ if(L&&!needEdit(L)){e.stopImmediatePropagation();e.preventDefault()}},true);
 
 async function exportAs(L){
  if(L.gtype==='raster'){if(typeof rasExportDialog==='function')return rasExportDialog(L);return}
@@ -237,5 +241,84 @@ layers.addEventListener('contextmenu',e=>{const row=e.target.closest('.lyr');if(
 // F6: tabela de atributos da camada ativa (atalho do QGIS)
 document.addEventListener('keydown',e=>{const tag=document.activeElement.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||document.querySelector('.modal-bg'))return;
  if(e.key==='F6'){e.preventDefault();if(!activeLayer())return toast('Selecione uma camada.');if(S.tab!=='map')setTab('map');toggleAttr(true)}});
+
+/* ---------- 4. caixa de ferramentas de processamento ---------- */
+// Montada a partir dos menus Geoprocessamento, Vetor e Raster: o que entrar num menu aparece aqui também.
+const QGN={geo:{buffer:'Buffer',clip:'Clip',diff:'Difference',inter:'Intersection',dissolve:'Dissolve',merge:'Merge vector layers',centroid:'Centroids'},
+ vec:{seltool:'Select features',selattr:'Select by attribute',selloc:'Select by location',selexpr:'Select by expression',rndsel:'Random selection',rndsub:'Random selection within subsets',save:'Save selected features as',
+  tjoin:'Join attributes by field value',join:'Join attributes by location',count:'Count points in polygon',sumlen:'Sum line lengths',stats:'Basic statistics for fields',geomattr:'Add geometry attributes',linex:'Line intersections',
+  union:'Union',symdiff:'Symmetrical difference',hull:'Convex hull',extent:'Extract layer extent',split:'Split vector layer',valid:'Check validity',fix:'Fix geometries',explode:'Multipart to singleparts',collect:'Collect geometries',
+  p2l:'Polygons to lines',l2p:'Lines to polygons',simp:'Simplify',dens:'Densify',vert:'Extract vertices',elim:'Eliminate selected polygons',grid:'Create grid',regpts:'Regular points',rndpoly:'Random points inside polygons',
+  rndext:'Random points in extent',rndedge:'Random points along line',voronoi:'Voronoi polygons',delaunay:'Delaunay triangulation',nn:'Nearest neighbour analysis',kde:'Heatmap (Kernel Density Estimation)',distmat:'Distance matrix',mean:'Mean coordinate(s)'},
+ ras:{georef:'Georeferencer',calc:'Raster calculator',reclass:'Reclassify by table',rasterize:'Rasterize (vector to raster)',vectorize:'Polygonize (raster to vector)',clip:'Clip raster by mask layer',mosaic:'Merge',
+  slope:'Slope, Hillshade',contour:'Contour',zonal:'Zonal statistics',interp:'IDW interpolation, TIN interpolation',export:'Export › Save as'}};
+const tbNorm=t=>String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'');
+function tbIndex(){const out=[];
+ for(const[attr,menuName]of[['data-geo','Geoprocessamento'],['data-vec','Vetor'],['data-ras','Raster']]){
+  const first=document.querySelector(`header .mdrop [${attr}]`);if(!first)continue;const drop=first.closest('.mdrop');let grp=null;
+  drop.querySelectorAll(`.mh,[${attr}]`).forEach(n=>{if(n.classList.contains('mh')){grp=n.textContent.trim();return}
+   const k=n.getAttribute(attr),lb=[...n.childNodes].filter(c=>!(c.tagName==='KBD')).map(c=>c.textContent).join('').replace(/…$/,'').trim();
+   const q=(QGN[attr.slice(5)]||{})[k]||'';
+   out.push({id:attr+':'+k,btn:n,label:lb,group:grp?`${menuName} › ${grp}`:menuName,qgis:q,key:tbNorm(lb+' '+q+' '+menuName+' '+(grp||''))})})}
+ return out}
+const TB={el:null,idx:null,q:''};
+function tbRecent(){try{return JSON.parse(localStorage.getItem('cartolab-teste.recentes')||'[]')}catch(e){return[]}}
+function tbRemember(id){try{const r=[id,...tbRecent().filter(x=>x!==id)].slice(0,5);localStorage.setItem('cartolab-teste.recentes',JSON.stringify(r))}catch(e){}}
+function tbItemHTML(it){return `<button class="tbI" data-tb="${esc(it.id)}" title="${esc(it.group)}"><span>${esc(it.label)}</span>${it.qgis?`<small>QGIS: ${esc(it.qgis)}</small>`:''}</button>`}
+function tbRender(){if(!TB.el)return;TB.idx=TB.idx||tbIndex();const box=TB.el.querySelector('.tbList'),q=tbNorm(TB.q).split(/\s+/).filter(Boolean);
+ if(q.length){const hit=TB.idx.filter(it=>q.every(w=>it.key.includes(w)));
+  box.innerHTML=hit.length?`<div class="tbN">${hit.length} ${hit.length===1?'algoritmo':'algoritmos'}</div>`+hit.map(it=>tbItemHTML(it)+`<div class="tbG">${esc(it.group)}</div>`).join(''):'<p class="muted" style="padding:8px">Nenhum algoritmo encontrado. Tente outro nome, em português ou como no QGIS (em inglês).</p>';return}
+ const rec=tbRecent().map(id=>TB.idx.find(it=>it.id===id)).filter(Boolean),groups=new Map();
+ for(const it of TB.idx){if(!groups.has(it.group))groups.set(it.group,[]);groups.get(it.group).push(it)}
+ box.innerHTML=(rec.length?`<details open class="tbD"><summary>Usados recentemente</summary>${rec.map(tbItemHTML).join('')}</details>`:'')+[...groups].map(([g,its])=>`<details class="tbD"><summary>${esc(g)} <span class="muted">(${its.length})</span></summary>${its.map(tbItemHTML).join('')}</details>`).join('')}
+function openToolbox(focus=true){
+ if(!TB.el){const d=document.createElement('section');d.id='toolbox';d.setAttribute('aria-label','Caixa de ferramentas de processamento');
+  d.innerHTML=`<div class="tbH"><b>Caixa de ferramentas de processamento</b><button class="sm" data-tbx="1" title="Fechar (Ctrl+Alt+T)" aria-label="Fechar">✕</button></div><input type="search" class="tbS" placeholder="Buscar… (ex.: buffer, recortar, NDVI)" aria-label="Buscar algoritmo"><div class="tbList"></div><div class="tbF muted">No QGIS: Processar › Caixa de ferramentas (Ctrl+Alt+T)</div>`;
+  document.body.append(d);TB.el=d;
+  d.querySelector('.tbS').addEventListener('input',e=>{TB.q=e.target.value;tbRender()});
+  d.querySelector('.tbS').addEventListener('keydown',e=>{if(e.key==='Escape'){if(TB.q){e.target.value='';TB.q='';tbRender()}else closeToolbox()}else if(e.key==='Enter'){const b=d.querySelector('.tbI');if(b)b.click()}});
+  d.addEventListener('click',e=>{if(e.target.closest('[data-tbx]'))return closeToolbox();const b=e.target.closest('[data-tb]');if(!b)return;const it=(TB.idx||[]).find(x=>x.id===b.dataset.tb);if(!it)return;
+   tbRemember(it.id);if(S.tab!=='map')setTab('map');document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));if(innerWidth<900)closeToolbox();it.btn.click();if(TB.el&&!TB.q)tbRender()})}
+ TB.el.style.display='flex';document.body.classList.add('tbOpen');tbPlace();TB.idx=null;tbRender();$('#bToolbox')?.classList.add('on');if(focus)TB.el.querySelector('.tbS').focus()}
+function tbPlace(){if(!toolboxOpen()||innerWidth<900)return;const mt=$('#maptools').getBoundingClientRect(),at=$('#attr'),ft=document.querySelector('#app > footer')||document.querySelector('footer');
+ const top=Math.round(mt.bottom+8),low=at&&at.classList.contains('open')?at.getBoundingClientRect().top:(ft?ft.getBoundingClientRect().top:innerHeight);
+ TB.el.style.top=top+'px';TB.el.style.bottom=Math.max(8,Math.round(innerHeight-low+8))+'px'}
+addEventListener('resize',tbPlace);
+if(window.ResizeObserver){const ro=new ResizeObserver(()=>tbPlace());ro.observe($('#attr'));ro.observe($('#maptools'))}
+{const ta0=toggleAttr;toggleAttr=function(){const r=ta0.apply(this,arguments);setTimeout(tbPlace,30);return r}}
+function closeToolbox(){if(TB.el)TB.el.style.display='none';document.body.classList.remove('tbOpen');$('#bToolbox')?.classList.remove('on')}
+const toolboxOpen=()=>!!TB.el&&TB.el.style.display!=='none';
+$('#bToolbox').onclick=()=>toolboxOpen()?closeToolbox():openToolbox();
+$('#mToolbox').onclick=()=>{document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));openToolbox()};
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.altKey&&(e.key==='t'||e.key==='T')){e.preventDefault();toolboxOpen()?closeToolbox():openToolbox()}});
+
+/* ---------- 5. SRC clicável na barra de status ---------- */
+{const st=$('#stInfo');st.style.cursor='pointer';st.title='Clique para conferir o SRC do projeto (no QGIS: botão do SRC no canto inferior direito)';st.setAttribute('role','button');st.tabIndex=0;
+ st.addEventListener('click',()=>srcAssistant());st.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();srcAssistant()}})}
+
+/* ---------- 6. modo QGIS ---------- */
+// Desligado por padrão. Ligado: a edição precisa ser ligada antes (como no QGIS), a caixa de ferramentas fica à mão
+// e os botões principais mostram, na dica, o nome e o lugar da mesma função no QGIS.
+const QHINT={'#bPan':'Mover mapa (ícone de mão)','#bSel':'Selecionar feições','#bIdent':'Identificar feições','#bMeas':'Medir linha','#bMeasA':'Medir área',
+ '#bToggleEdit':'Alternar edição (lápis), na barra Digitalização','#bSaveEdits':'Salvar edições da camada','#bDraw':'Adicionar feição (com a edição ligada)','#bEdit':'Ferramenta de vértices',
+ '#bNote':'Anotações','#bCampo':'aplicativo QField, para coleta em campo','#bUndo':'Editar › Desfazer (Ctrl+Z)','#bRedo':'Editar › Refazer',
+ '#bAttr':'Abrir tabela de atributos (F6)','#bToolbox':'Processar › Caixa de ferramentas (Ctrl+Alt+T)'};
+function qmHints(on){for(const[sel,h]of Object.entries(QHINT)){const b=document.querySelector(sel);if(!b)continue;
+ if(b.dataset.t0==null)b.dataset.t0=b.getAttribute('title')||'';b.setAttribute('title',on?`${b.dataset.t0}${b.dataset.t0?'\n':''}No QGIS: ${h}`:b.dataset.t0)}}
+function qmApply(){document.body.classList.toggle('qgisMode',QM.on);$('#mQgisMode').classList.toggle('chk',QM.on);$('#qmTag').hidden=!QM.on;qmHints(QM.on);
+ if(QM.on&&innerWidth>=900)openToolbox(false);if(!QM.on&&toolboxOpen())closeToolbox()}
+async function setQgisMode(on){QM.on=on;try{localStorage.setItem('cartolab-teste.modoQgis',on?'1':'0')}catch(e){}qmApply();
+ if(on){let seen=false;try{seen=localStorage.getItem('cartolab-teste.modoQgisVisto')==='1';localStorage.setItem('cartolab-teste.modoQgisVisto','1')}catch(e){}
+  if(!seen)await modal('Modo QGIS ligado',`<p>O CartoLab passa a se comportar mais como o QGIS:</p><ul>
+   <li><b>Edição explícita:</b> para desenhar, mover vértices, mudar a tabela ou os campos, ligue antes <b>Alternar edição</b> (lápis). Depois, <b>Salvar edições</b>.</li>
+   <li><b>Caixa de ferramentas de processamento</b> aberta ao lado do mapa, com busca pelo nome em português ou pelo nome do QGIS.</li>
+   <li><b>Dicas “No QGIS:”</b> ao parar o mouse sobre os botões principais.</li></ul>
+   <p class="muted">Para voltar ao modo normal: Ferramentas › Modo QGIS, ou clique na etiqueta “Modo QGIS” no alto da tela.</p>`)
+  else toast('Modo QGIS ligado.',2500)}
+ else toast('Modo QGIS desligado: a edição volta a ser ligada automaticamente.',3500)}
+$('#mQgisMode').onclick=()=>{document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));setQgisMode(!QM.on)};
+$('#qmTag').onclick=()=>setQgisMode(false);
+try{QM.on=localStorage.getItem('cartolab-teste.modoQgis')==='1'}catch(e){}
+qmApply();
 
 edRefresh();renderLayers();
