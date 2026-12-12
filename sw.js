@@ -1,8 +1,8 @@
 /* CartoLab — service worker
    Guarda uma cópia do aplicativo para uso offline e busca atualizações quando há internet.
    Ao publicar uma nova versão, altere VERSION (e APP_VERSION no index.html). */
-const VERSION = '3.0.14';
-const CACHE = 'cartolab-' + VERSION;
+const VERSION = '3.1.0-teste';
+const CACHE = 'cartolabteste-' + VERSION;
 const SHELL = [
   './',
   './index.html',
@@ -20,7 +20,7 @@ self.addEventListener('install', event => {
 self.addEventListener('activate', event => {
   event.waitUntil((async () => {
     const keys = await caches.keys();
-    await Promise.all(keys.filter(k => k.startsWith('cartolab-') && k !== CACHE).map(k => caches.delete(k)));
+    await Promise.all(keys.filter(k => k.startsWith('cartolabteste-') && k !== CACHE).map(k => caches.delete(k)));
     await self.clients.claim();
   })());
 });

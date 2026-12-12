@@ -1,3 +1,31 @@
+# CartoLab — versão de teste 3.1 (ponte para o QGIS)
+
+> Esta é uma **versão de teste**, separada da versão estável (https://santosjp10.github.io/cartolab/).
+> Ela guarda projetos, salvamento automático e cópia offline **separados** da versão estável:
+> banco do navegador `cartolab-teste` e cache `cartolabteste-…`. Usar uma não altera nada na outra.
+
+## O que muda em relação à 3.0.14
+
+**1. Menu de contexto da camada.** Clique direito (ou toque longo no celular) numa camada do painel Camadas:
+Zoom para a camada · Abrir tabela de atributos (F6) · Alternar edição · Salvar edições ·
+Exportar › Salvar feições como… (GeoPackage, Shapefile, GeoJSON, KML) · Propriedades… · Renomear camada… · Remover camada.
+Os nomes são os do QGIS em português. Clique duplo na camada leva às Propriedades (painel Estilo da camada), como no QGIS.
+
+**2. Edição explícita, como no QGIS.** Botões **Alternar edição** (lápis) e **Salvar edições** na barra do mapa e no menu Editar.
+A camada em edição fica destacada em amarelo, com um lápis ao lado do nome.
+Ao desligar a edição com alterações, o programa pergunta: *Salvar edições*, *Descartar* ou *Cancelar*.
+*Descartar* devolve a camada ao estado da última vez em que foi salva.
+Desenhar, Editar geometria e editar uma célula da tabela ligam a edição sozinhos, com um aviso que explica o passo do QGIS.
+Só uma camada fica em edição por vez. Para editar outra com alterações pendentes, é preciso salvar ou descartar antes.
+
+**3. Atalho F6** abre a tabela de atributos da camada ativa, como no QGIS.
+
+**Correção:** cancelar com Esc a edição de uma célula da tabela gerava um erro interno (presente na 3.0.14).
+
+O código novo está no fim do `index.html`, no bloco `<script id="qgisPonte">` (cópia legível em `tools/qgis_ponte.js`).
+
+---
+
 # CartoLab — SIG e Cartografia
 
 Sistema de informação geográfica no navegador, do dado ao mapa final. Feito para o ensino, a pesquisa e a extensão em Sensoriamento Remoto, Geoprocessamento e Cartografia: abre vetores e imagens de satélite, faz análises espaciais, de terreno e de imagem, trata dados do Cadastro Ambiental Rural e produz mapas tecnicamente corretos, prontos para impressão.

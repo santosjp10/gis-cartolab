@@ -175,12 +175,26 @@ footer{display:flex;gap:14px;padding:3px 8px;background:#f6f8fa;border-top:1px s
  body.sideOpen aside#left{transform:none}#right{display:none!important}#steps{display:none!important}
  #bSide{display:inline-flex}.modal{min-width:0!important;max-width:96vw!important}header{flex-wrap:wrap}
  html,body{overflow-x:hidden}main{min-width:0}#center{grid-column:2;min-width:0}#mapView{overflow:hidden}#maptools{right:8px;overflow-x:auto;scrollbar-width:none}#maptools button{flex:none;padding:6px 8px}}
+
+/* ponte para o QGIS (v3.1) */
+#maptools button.pend{background:#fff8c5;border-color:#d4a72c;color:#7d4e00;font-weight:600}
+#maptools #bToggleEdit.on{background:#fff8c5;border-color:#d4a72c;color:#7d4e00}
+.lyr.editing{background:#fff8c5;border-color:#d4a72c}
+.lyr .edb{flex:none;font-size:12px;line-height:1;color:#7d4e00;background:#f5d76e;border-radius:3px;padding:2px 4px}
+#lyrCtx{display:none;position:fixed;z-index:400;background:#fff;color:#1f2328;border:1px solid #d0d7de;border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,.25);min-width:250px;padding:4px;font-size:13px}
+#lyrCtx .ctxT{padding:4px 10px 6px;font-weight:600;color:#57606a;max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid #eaeef2;margin-bottom:4px}
+#lyrCtx button{display:flex;justify-content:space-between;gap:16px;width:100%;text-align:left;background:none;border:0;color:#1f2328;padding:7px 10px;border-radius:4px;font:inherit;cursor:pointer}
+#lyrCtx button:hover:not(:disabled),#lyrCtx button:focus-visible{background:#eef3ff;outline:none}
+#lyrCtx button:disabled{color:#8c959f;cursor:default}
+#lyrCtx hr{border:0;border-top:1px solid #eaeef2;margin:4px 0}
+#lyrCtx kbd{font-size:11px;color:#57606a}
+.betaTag{margin-left:6px;font-size:10px;font-weight:600;background:#d4a72c;color:#24292f;border-radius:3px;padding:1px 5px;vertical-align:middle}
 </style>
 </head>
 <body>
 <div id="app">
 <header>
- <button id="bSide" class="mbtn" aria-label="Painel de camadas" title="Camadas e estilo" style="font-size:16px;padding:2px 8px">☰</button><span class="brand" title="CartoLab — SIG e Cartografia"><span class="brandIco" aria-hidden="true"><svg width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="26" fill="#F4EFE3"/><rect x="16" y="16" width="44" height="44" fill="#B9CF96"/><rect x="60" y="16" width="44" height="44" fill="#D8CFA8"/><rect x="16" y="60" width="44" height="44" fill="#D8CFA8"/><rect x="60" y="60" width="44" height="44" fill="#A9C48A"/><polygon points="30,40 74,24 98,58 82,96 36,90" fill="none" stroke="#1B2B24" stroke-width="7" stroke-linejoin="round"/><circle cx="30" cy="40" r="9" fill="#D9822B" stroke="#1B2B24" stroke-width="3"/></svg></span>CartoLab</span>
+ <button id="bSide" class="mbtn" aria-label="Painel de camadas" title="Camadas e estilo" style="font-size:16px;padding:2px 8px">☰</button><span class="brand" title="CartoLab — SIG e Cartografia"><span class="brandIco" aria-hidden="true"><svg width="18" height="18" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><rect width="120" height="120" rx="26" fill="#F4EFE3"/><rect x="16" y="16" width="44" height="44" fill="#B9CF96"/><rect x="60" y="16" width="44" height="44" fill="#D8CFA8"/><rect x="16" y="60" width="44" height="44" fill="#D8CFA8"/><rect x="60" y="60" width="44" height="44" fill="#A9C48A"/><polygon points="30,40 74,24 98,58 82,96 36,90" fill="none" stroke="#1B2B24" stroke-width="7" stroke-linejoin="round"/><circle cx="30" cy="40" r="9" fill="#D9822B" stroke="#1B2B24" stroke-width="3"/></svg></span>CartoLab<span class="betaTag" title="Versão de teste com recursos de transição para o QGIS">teste</span></span>
  <div class="menu"><button class="mbtn">Arquivo</button><div class="mdrop">
   <button id="mNew">Novo projeto</button><button id="mNewLayer">Nova camada para desenhar…</button><hr>
   <button id="bOpen" title="Shapefile (selecione .shp .shx .dbf .prj .cpg juntos, ou um .zip), GeoJSON, KML/KMZ, GPX, CSV, DXF">Abrir dados… <kbd>Ctrl+O</kbd></button>
@@ -195,7 +209,7 @@ footer{display:flex;gap:14px;padding:3px 8px;background:#f6f8fa;border-top:1px s
  <div class="menu"><button class="mbtn">Editar</button><div class="mdrop">
   <button id="mUndo">Desfazer <kbd>Ctrl+Z</kbd></button><button id="mRedo">Refazer <kbd>Ctrl+Y</kbd></button><hr>
   <button id="mSelExpr">Selecionar por expressão… <kbd>Ctrl+F</kbd></button><button id="mSelInv">Inverter seleção</button><button id="mSelClear">Limpar seleção <kbd>Esc</kbd></button><hr>
-  <button id="mCalc">Calculadora de campo…</button><button id="mEditGeom">Editar geometria</button>
+  <button id="mCalc">Calculadora de campo…</button><button id="mEditGeom">Editar geometria</button><hr><button id="mToggleEdit">Alternar edição</button><button id="mSaveEdits">Salvar edições da camada</button>
  </div></div>
  <div class="menu"><button class="mbtn">Ferramentas</button><div class="mdrop">
   <button id="mIdent">Identificar e coordenadas <kbd>I</kbd></button><button id="mMeasD">Medir distância <kbd>M</kbd></button><button id="mMeasA">Medir área</button><hr>
@@ -256,7 +270,7 @@ footer{display:flex;gap:14px;padding:3px 8px;background:#f6f8fa;border-top:1px s
    <div id="mapView">
     <div id="maptools">
      <button id="bPan" class="on" title="Navegar e selecionar (Ctrl+clique soma à seleção)">Navegar</button><button id="bSel" title="Selecionar feições: clique, retângulo, polígono, círculo ou linha (S)">Selecionar</button><button id="bIdent" title="Identificar feição e coordenadas (I)">Identificar</button><button id="bMeas" title="Medir distância e azimute (M)">Medir distância</button><button id="bMeasA" title="Medir área e perímetro">Medir área</button>
-     <button id="bDraw" title="Desenhar nova feição na camada ativa (D). Encaixa em vértices e arestas; Shift desliga o encaixe">Desenhar</button><button id="bEdit" title="Editar vértices da feição selecionada">Editar geometria</button><button id="bNote" title="Clique no mapa para deixar um comentário (correção, observação de campo)">Anotar</button><button id="bCampo" title="Coletar pontos e trilhas com o GPS do celular, com formulário e fotos">Coleta de campo (GPS)…</button>
+     <button id="bToggleEdit" title="Ligar a edição da camada ativa (no QGIS: Alternar edição, ícone de lápis)"><span aria-hidden="true">✎</span> Alternar edição</button><button id="bSaveEdits" title="Salvar as edições da camada (no QGIS: Salvar edições da camada)" disabled>Salvar edições</button><button id="bDraw" title="Desenhar nova feição na camada ativa (D). Encaixa em vértices e arestas; Shift desliga o encaixe">Desenhar</button><button id="bEdit" title="Editar vértices da feição selecionada">Editar geometria</button><button id="bNote" title="Clique no mapa para deixar um comentário (correção, observação de campo)">Anotar</button><button id="bCampo" title="Coletar pontos e trilhas com o GPS do celular, com formulário e fotos">Coleta de campo (GPS)…</button>
      <button id="bUndo" title="Desfazer (Ctrl+Z)">Desfazer</button><button id="bRedo" title="Refazer (Ctrl+Y)">Refazer</button>
     </div>
     <canvas id="cv"></canvas>
@@ -410,7 +424,7 @@ function applyEntry(e,isUndo){const L=e.l?layerById(e.l):null;
 function afterHistory(){if(!layerById(S.active))S.active=S.layers[0]?.id||null;if(S.sel){const L=layerById(S.sel.l);if(!L||!L.feats[S.sel.i])S.sel=null}if(typeof clearSelSet==='function')clearSelSet(true);if(S.selEl&&!S.lay.els.find(e=>e.id===S.selEl))S.selEl=null;S.dataVer++;S.styleVer++;mapCache.clear();renderBM();renderLayers();renderStyle();renderTable();redraw();if(S.tab==='layout'){renderLayout();renderProps()}}
 function undo(){H.flush();const e=H.stack.pop();if(!e){toast('Nada para desfazer.');return}H.muted++;try{applyEntry(e,true)}finally{H.muted--}H.redo.push(e);afterHistory();H.cur=H.snap();S.dirty=true;updUndoBtns();toast('Desfeito: '+entryLabel(e),1600)}
 function redo(){H.flush();const e=H.redo.pop();if(!e){toast('Nada para refazer.');return}H.muted++;try{applyEntry(e,false)}finally{H.muted--}H.stack.push(e);afterHistory();H.cur=H.snap();S.dirty=true;updUndoBtns();toast('Refeito: '+entryLabel(e),1600)}
-const IDB={p:null,open(){if(!this.p)this.p=new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('sem IndexedDB'));const r=indexedDB.open('cartolab',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return this.p},
+const IDB={p:null,open(){if(!this.p)this.p=new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('sem IndexedDB'));const r=indexedDB.open('cartolab-teste',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});return this.p},
  async op(mode,fn){const db=await this.open();return new Promise((res,rej)=>{const tx=db.transaction('kv',mode),q=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})},
  get(k){return this.op('readonly',s=>s.get(k))},set(k,v){return this.op('readwrite',s=>s.put(v,k))},del(k){return this.op('readwrite',s=>s.delete(k))}};
 let autosaveOK=true;
@@ -731,8 +745,8 @@ $('#attrBar').addEventListener('click',async e=>{const t=e.target.dataset.t,L=ac
  if(t==='delr')deleteSelectedFeature();if(t==='selx')selectByExpr();if(t==='calc')fieldCalc();if(t==='only'){tOnlySel=e.target.checked;tPage=0;renderTable()}
  if(t==='zoom'&&S.sel){const f=layerById(S.sel.l).feats[S.sel.i];const b=f.bb;const pad=Math.max(b[2]-b[0],b[3]-b[1],50)*0.6;zoomBB([b[0]-pad,b[1]-pad,b[2]+pad,b[3]+pad],1);if(S.tab!=='map')setTab('map')}});
 $('#attrWrap').addEventListener('click',e=>{const tr=e.target.closest('tr[data-i]');if(!tr)return;S.sel={l:S.active,i:+tr.dataset.i};if(e.ctrlKey||e.metaKey){if(S.selSet.l!==S.active)S.selSet={l:S.active,set:new Set()};const ii=+tr.dataset.i;S.selSet.set.has(ii)?S.selSet.set.delete(ii):S.selSet.set.add(ii)}else S.selSet={l:S.active,set:new Set([+tr.dataset.i])};updSelInfo();document.querySelectorAll('#attrWrap tr.sel').forEach(x=>x.classList.remove('sel'));tr.classList.add('sel');redraw()});
-$('#attrWrap').addEventListener('dblclick',e=>{const td=e.target.closest('td[data-f]');if(!td)return;const L=activeLayer(),i=+td.parentElement.dataset.i,fn=td.dataset.f,fd=L.fields.find(f=>f.name===fn),cur=L.feats[i].p[fn];td.innerHTML=`<input value="${esc(cur??'')}">`;const inp=td.firstChild;inp.focus();inp.select();
- const done=ok=>{if(ok){let v=inp.value;if(fd.t==='N'){v=v.trim()===''?null:parseFloat(v.replace(',','.'));if(v!=null&&isNaN(v)){toast('Valor numérico inválido.');v=cur}}if(v!==cur)H.push({k:'attr',l:L.id,i,fld:fn,v:cur},()=>{L.feats[i].p[fn]=v});S.dirty=true;if(L.style.mode!=='single'&&L.style.field===fn){S.styleVer++;redraw();invalidateLayout()}}renderTable()};
+$('#attrWrap').addEventListener('dblclick',e=>{const td=e.target.closest('td[data-f]');if(!td)return;const L=activeLayer(),i=+td.parentElement.dataset.i,fn=td.dataset.f,fd=L.fields.find(f=>f.name===fn),cur=L.feats[i].p[fn];td.innerHTML=`<input value="${esc(cur??'')}">`;const inp=td.firstChild;inp.focus();inp.select();let fin=false;
+ const done=ok=>{if(fin)return;fin=true;if(ok){let v=inp.value;if(fd.t==='N'){v=v.trim()===''?null:parseFloat(v.replace(',','.'));if(v!=null&&isNaN(v)){toast('Valor numérico inválido.');v=cur}}if(v!==cur)H.push({k:'attr',l:L.id,i,fld:fn,v:cur},()=>{L.feats[i].p[fn]=v});S.dirty=true;if(L.style.mode!=='single'&&L.style.field===fn){S.styleVer++;redraw();invalidateLayout()}}renderTable()};
  inp.addEventListener('keydown',k=>{if(k.key==='Enter')done(true);if(k.key==='Escape')done(false)});inp.addEventListener('blur',()=>done(true),{once:true})});
 function toggleAttr(on){const a=$('#attr');a.classList.toggle('open',on);$('#bAttr').classList.toggle('on',on);setTimeout(resizeCanvas,0);renderTable(true)}
 
@@ -1143,7 +1157,7 @@ async function installLocal(){const local=location.protocol==='file:';const isWi
  const r=await modal('Instalar na área de trabalho',body,[{t:'Fechar',v:null},{t:'Instalador Linux (.sh)',primary:!isWin,v:'lin'},{t:'Instalador Windows (.bat)',primary:isWin,v:'win'}]);
  if(r==='win')download('instalar_CartoLab.bat',new Blob([winInstaller()],{type:'application/octet-stream'}));if(r==='lin')download('instalar_CartoLab.sh',new Blob([linuxInstaller()],{type:'text/x-sh'}))}
 /* ============ aplicativo web instalável (PWA) ============ */
-const APP_VERSION='3.0.14';const CL_CRED={autor:'Jacinto Pereira Santos',inst:'Universidade Federal do Tocantins (UFT)',url:'https://santosjp10.github.io/cartolab/',marca:'CLJPS-UFT-2026'};const clCred=()=>{try{const a=decodeURIComponent(escape(atob('SmFjaW50byBQZXJlaXJhIFNhbnRvc3xVbml2ZXJzaWRhZGUgRmVkZXJhbCBkbyBUb2NhbnRpbnMgKFVGVCl8aHR0cHM6Ly9zYW50b3NqcDEwLmdpdGh1Yi5pby9jYXJ0b2xhYi98Q0xKUFMtVUZULTIwMjY='))).split('|');return{autor:a[0],inst:a[1],url:a[2],marca:a[3]}}catch(e){return CL_CRED}},clAscii=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[–—]/g,'-').replace(/[^\x20-\x7e]/g,'?'),clCredTxt=()=>{const c=clCred();return`CartoLab ${APP_VERSION} — ${c.autor}, ${c.inst} — ${c.url}`};/* CLJPS-UFT-2026 */const _clv='3.0.14';
+const APP_VERSION='3.1.0-teste';const CL_CRED={autor:'Jacinto Pereira Santos',inst:'Universidade Federal do Tocantins (UFT)',url:'https://santosjp10.github.io/cartolab/',marca:'CLJPS-UFT-2026'};const clCred=()=>{try{const a=decodeURIComponent(escape(atob('SmFjaW50byBQZXJlaXJhIFNhbnRvc3xVbml2ZXJzaWRhZGUgRmVkZXJhbCBkbyBUb2NhbnRpbnMgKFVGVCl8aHR0cHM6Ly9zYW50b3NqcDEwLmdpdGh1Yi5pby9jYXJ0b2xhYi98Q0xKUFMtVUZULTIwMjY='))).split('|');return{autor:a[0],inst:a[1],url:a[2],marca:a[3]}}catch(e){return CL_CRED}},clAscii=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[–—]/g,'-').replace(/[^\x20-\x7e]/g,'?'),clCredTxt=()=>{const c=clCred();return`CartoLab ${APP_VERSION} — ${c.autor}, ${c.inst} — ${c.url}`};/* CLJPS-UFT-2026 */const _clv='3.1.0-teste';
 const WEB=/^https?:$/.test(location.protocol);
 const STANDALONE=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone===true;
 let installEvt=null;
@@ -5806,7 +5820,7 @@ const CAMPO={L:null,pend:null,pos:null,watch:null,follow:false,track:null,trackL
 const CAMPO_SKIP=/^(GPS_PREC|GPS_ALT|DATA_HORA|FOTO|AREA_HA|LAT|LON|X|Y)$/i;
 /* --- mosaicos guardados no IndexedDB para usar sem internet --- */
 const OFF={db:null,keys:new Set(),urls:new Map()};
-function offDB(){return OFF.db||(OFF.db=new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('IndexedDB indisponível'));const r=indexedDB.open('cartolab_tiles',1);r.onupgradeneeded=()=>r.result.createObjectStore('t');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+function offDB(){return OFF.db||(OFF.db=new Promise((res,rej)=>{if(!window.indexedDB)return rej(new Error('IndexedDB indisponível'));const r=indexedDB.open('cartolab-teste_tiles',1);r.onupgradeneeded=()=>r.result.createObjectStore('t');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
 async function offTx(mode,fn){const db=await offDB();return new Promise((res,rej)=>{const tx=db.transaction('t',mode),st=tx.objectStore('t');let out;Promise.resolve(fn(st,v=>out=v)).catch(rej);tx.oncomplete=()=>res(out);tx.onerror=()=>rej(tx.error)})}
 async function offInit(){try{const ks=await offTx('readonly',(st,set)=>{const r=st.getAllKeys();r.onsuccess=()=>set(r.result)});for(const k of ks||[])OFF.keys.add(k)}catch(e){}}
 function offTileGet(url,im){offTx('readonly',(st,set)=>{const r=st.get(url);r.onsuccess=()=>set(r.result)}).then(b=>{if(!b){im.src=url;return}const u=URL.createObjectURL(b);OFF.urls.set(url,u);im.src=u}).catch(()=>{im.src=url})}
@@ -6237,7 +6251,19 @@ Editar atributos|Edit attributes|Editar atributos
 + Quadro|+ Box|+ Recuadro
 Ajustar|Fit|Ajustar
 Divisória do painel|Panel divider|Divisor del panel
-Folha|Sheet|Hoja`;
+Folha|Sheet|Hoja
+Alternar edição|Toggle editing|Alternar edición
+Salvar edições|Save edits|Guardar ediciones
+Salvar edições da camada|Save layer edits|Guardar ediciones de la capa
+em edição|editing|en edición
+Zoom para a camada|Zoom to layer|Zoom a la capa
+Abrir tabela de atributos|Open attribute table|Abrir tabla de atributos
+Exportar › Salvar feições como…|Export › Save features as…|Exportar › Guardar objetos espaciales como…
+Exportar › Salvar como…|Export › Save as…|Exportar › Guardar como…
+Propriedades…|Properties…|Propiedades…
+Renomear camada…|Rename layer…|Renombrar capa…
+Remover camada|Remove layer|Eliminar capa
+teste|test|prueba`;
 const I18N={lang:'pt',map:null,obs:null,LANGS:{pt:'Português',es:'Español',en:'English'}};
 function i18nMap(l){const m=new Map(),k=l==='en'?1:l==='es'?2:0;if(!k)return m;for(const ln of I18N_RAW.split('\n')){const a=ln.split('|');if(a.length===3&&a[k]&&a[k]!==a[0])m.set(a[0],a[k])}return m}
 const I18N_SKIP='svg,canvas,textarea,script,style,td,th,[contenteditable],[data-noi18n],#layoutView,#tableView,#bmAttr,.toast';
@@ -6407,6 +6433,185 @@ $('#bExpGpkg').onclick=()=>exportGpkgDialog();
 document.querySelectorAll('[data-vec]').forEach(b=>b.onclick=()=>{document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));if(S.tab!=='map')setTab('map');const k=b.dataset.vec;({seltool:()=>setTool('sel'),selattr:vSelAttrDialog,selloc:vSelLocDialog,selexpr:selectByExpr,save:()=>vSaveSelDialog(),join:vJoinDialog,tjoin:jJoinDialog,count:vCountDialog,stats:vStatsDialog,geomattr:vGeomAttrDialog,valid:vValidDialog,fix:vFixDialog,union:()=>vOverlayDialog('union'),symdiff:()=>vOverlayDialog('sym'),hull:vHullDialog,extent:vExtentDialog,split:vSplitDialog,grid:vGridDialog,regpts:vRegPtsDialog,rndext:()=>vRandPtsDialog('ext'),rndedge:()=>vRandPtsDialog('edge'),rndpoly:()=>vRandPtsDialog('poly'),rndsel:()=>vRandSelDialog(false),rndsub:()=>vRandSelDialog(true),voronoi:()=>vVorDialog(false),delaunay:()=>vVorDialog(true),nn:vNNDialog,kde:kdeDialog,distmat:vDistMatDialog,mean:vMeanDialog,sumlen:vSumLenDialog,linex:vLineXDialog,memo:mgDialog,cflo:cfDialog}[k]||(()=>vSimpleTool(k)))()});
 $('#mRaster').querySelectorAll('[data-ras]').forEach(b=>b.onclick=()=>{setTab('map');({cls:clsOpen,hyd:hydOpen,interp:intOpen,ahp:ahpDialog,georef:()=>grOpen(),v3d:()=>v3dOpen(),calc:rcCalcDialog,reclass:rcReclassDialog,rasterize:rcRasterizeDialog,vectorize:rcVectorizeDialog,ter:()=>terOpen(),contour:()=>terOpen('cur'),profile:()=>terOpen('per'),ts:tsDialog,tsprof:tsProfile,emb:embDialog,embget:embGetDialog,mosaic:rasMosaicDialog,clip:rasClipDialog,compose:rasCompose,index:rasIndexDialog,slice:rasSliceMenu,slope:()=>terOpen('dec'),zonal:rasZonalDialog,export:()=>rasExportDialog()})[b.dataset.ras]()});
 fillCrsSelect();resizeCanvas();renderLayers();renderStyle();renderBM();H.reset();offerRecovery();
+</script>
+<script id="qgisPonte">
+'use strict';
+{
+/* ============ Ponte para o QGIS (v3.1, versão de teste) ============
+   1. Menu de contexto da camada (clique direito ou toque longo), com os nomes do QGIS.
+   2. Edição explícita: "Alternar edição" e "Salvar edições", como no QGIS.
+      Ao sair da edição com alterações, pergunta: Salvar edições, Descartar ou Cancelar. */
+
+/* ---------- 2. sessão de edição ---------- */
+const ED={l:null,sid:0,snap:null};
+let edSeq=0;
+function edClone(v){try{return structuredClone(v)}catch(e){return JSON.parse(JSON.stringify(v))}}
+function edCloneFeat(f){const o={};for(const k in f){if(k[0]==='_')continue;const v=f[k];o[k]=v&&typeof v==='object'?edClone(v):v}return o}
+function edSnapshot(L){return{feats:L.feats.map(edCloneFeat),fields:edClone(L.fields)}}
+const edLayer=()=>ED.l?layerById(ED.l):null;
+const edDirty=()=>!!ED.l&&H.stack.some(e=>e&&e._edS===ED.sid);
+function edBegin(L){ED.l=L.id;ED.sid=++edSeq;ED.snap=edSnapshot(L);edRefresh()}
+function edEnd(){ED.l=null;ED.snap=null;ED.sid=0;if(S.tool==='draw'||S.tool==='edit')setTool('pan');edRefresh()}
+
+// toda alteração registrada no histórico da camada em edição marca a sessão
+{const push0=H.push;H.push=function(e,fn){if(ED.l&&e&&e.l===ED.l)e._edS=ED.sid;const r=push0.call(H,e,fn);edRefresh();return r}}
+
+function startEditing(L,quiet){
+ if(!L)return false;
+ if(L.gtype==='raster'){toast('Camadas raster não são editáveis. Selecione uma camada vetorial.',4000);return false}
+ if(ED.l===L.id)return true;
+ const P=edLayer();
+ if(P){if(edDirty()){toast(`Salve ou descarte as edições de “${P.name}” antes de editar outra camada (clique em Alternar edição).`,6000);return false}edEnd()}
+ edBegin(L);
+ if(!quiet)toast(`Edição ligada em “${L.name}”. No QGIS, o mesmo botão é o lápis “Alternar edição”: sem ele ligado, nada pode ser desenhado nem alterado.`,6500);
+ return true}
+
+async function stopEditing(){
+ const L=edLayer();if(!L){edEnd();return true}
+ if(!edDirty()){edEnd();toast(`Edição desligada em “${L.name}”.`,2500);return true}
+ const r=await modal('Parar edição',`<p>A camada <b>“${esc(L.name)}”</b> tem alterações ainda não salvas.</p><p>Deseja salvar as alterações?</p><p class="muted">No QGIS, ao desligar o lápis, aparece esta mesma pergunta. Quem escolhe <b>Descartar</b> perde tudo o que foi feito desde a última vez em que salvou.</p>`,
+  [{t:'Cancelar',v:'c'},{t:'Descartar',v:'d'},{t:'Salvar edições',primary:true,v:'s'}]);
+ if(r==='s'){edEnd();S.dirty=true;toast(`Edições salvas em “${L.name}”.`,3000);return true}
+ if(r==='d'){edDiscard(L);return true}
+ return false}
+
+function saveEdits(){
+ const L=edLayer();if(!L)return toast('Nenhuma camada em edição. Ligue antes “Alternar edição”.',4000);
+ if(!edDirty())return toast('Não há edições para salvar.',2500);
+ const keep=ED.l;edBegin(L);ED.l=keep;S.dirty=true;
+ toast(`Edições salvas em “${L.name}”. A camada continua em edição.`,3500)}
+
+function edDiscard(L){
+ const sid=ED.sid,snap=ED.snap;
+ L.feats=snap.feats.map(edCloneFeat);L.fields=edClone(snap.fields);
+ H.stack=H.stack.filter(e=>!(e&&e._edS===sid));H.redo=H.redo.filter(e=>!(e&&e._edS===sid));
+ if(S.sel&&S.sel.l===L.id)S.sel=null;
+ edEnd();afterHistory();H.cur=H.snap();updUndoBtns();S.dirty=true;
+ toast(`Edições descartadas: “${L.name}” voltou ao estado de antes.`,4000)}
+
+async function toggleEditing(L){
+ L=L||activeLayer();if(!L)return toast('Selecione uma camada no painel Camadas.',3500);
+ if(ED.l===L.id)return stopEditing();
+ if(ED.l){const ok=await stopEditing();if(!ok)return}
+ startEditing(L)}
+
+// desenhar e editar geometria ligam a edição da camada ativa, como lembrete do passo do QGIS
+{const setTool0=setTool;setTool=function(t){
+ if(t==='draw'||t==='edit'){const L=activeLayer();if(L&&L.gtype!=='raster'&&ED.l!==L.id&&!startEditing(L))t='pan'}
+ return setTool0(t)}}
+
+// editar célula da tabela também pede a camada em edição
+$('#attrWrap').addEventListener('dblclick',e=>{if(!e.target.closest('td[data-f]'))return;const L=activeLayer();
+ if(L&&ED.l!==L.id&&!startEditing(L)){e.stopImmediatePropagation();e.preventDefault()}},true);
+
+// trocar a camada ativa com Desenhar ou Editar ligados: a edição acompanha (ou o desenho para)
+function edActiveChanged(){if((S.tool==='draw'||S.tool==='edit')&&S.active!==ED.l)setTool(S.tool)}
+
+// desfazer, refazer e remoção de camada atualizam o estado
+{const ah0=afterHistory;afterHistory=function(){const r=ah0.apply(this,arguments);if(ED.l&&!layerById(ED.l))edEnd();edRefresh();return r}}
+{const rl0=renderLayers;renderLayers=function(){const r=rl0.apply(this,arguments);if(ED.l&&!layerById(ED.l)){ED.l=null;ED.snap=null}edDecorate();return r}}
+
+function edDecorate(){document.querySelectorAll('#layers .lyr').forEach(row=>{const on=row.dataset.id===ED.l;row.classList.toggle('editing',on);let b=row.querySelector('.edb');
+ if(on&&!b){b=document.createElement('span');b.className='edb';b.title='Camada em edição (no QGIS: ícone de lápis ao lado do nome)';b.setAttribute('aria-label','em edição');b.textContent='✎';row.querySelector('.nm')?.after(b)}
+ else if(!on&&b)b.remove()})}
+
+function edRefresh(){
+ const L=edLayer(),d=edDirty(),A=activeLayer();
+ const tb=$('#bToggleEdit');if(tb){tb.classList.toggle('on',!!L);tb.title=L?`Parar a edição de “${L.name}” (no QGIS: Alternar edição, ícone de lápis)`:'Ligar a edição da camada ativa (no QGIS: Alternar edição, ícone de lápis)';tb.disabled=!L&&(!A||A.gtype==='raster')}
+ const sb=$('#bSaveEdits');if(sb){sb.disabled=!d;sb.classList.toggle('pend',d)}
+ const mt=$('#mToggleEdit');if(mt)mt.disabled=!L&&(!A||A.gtype==='raster');
+ const ms=$('#mSaveEdits');if(ms)ms.disabled=!d;
+ edDecorate()}
+
+$('#bToggleEdit').onclick=()=>toggleEditing();
+$('#bSaveEdits').onclick=saveEdits;
+$('#mToggleEdit').onclick=()=>{document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));setTab('map');toggleEditing()};
+$('#mSaveEdits').onclick=()=>{document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));saveEdits()};
+
+// aviso ao fechar a página com edições não salvas (o projeto em si continua com salvamento automático)
+addEventListener('beforeunload',e=>{if(edDirty()){e.preventDefault();e.returnValue=''}});
+
+/* ---------- 1. menu de contexto da camada ---------- */
+const lyrCtx=document.createElement('div');lyrCtx.id='lyrCtx';lyrCtx.setAttribute('role','menu');document.body.append(lyrCtx);
+function ctxClose(){lyrCtx.style.display='none';lyrCtx.innerHTML=''}
+function ctxSetActive(L){if(S.active!==L.id){S.active=L.id;renderLayers();renderStyle();renderTable();redraw();edActiveChanged()}}
+function ctxOpen(L,x,y){
+ ctxSetActive(L);
+ const vec=L.gtype!=='raster',ed=ED.l===L.id,d=ed&&edDirty();
+ const it=[
+  ['zoom','Zoom para a camada'],
+  ['table','Abrir tabela de atributos','F6',!vec],
+  '-',
+  vec&&['edit',(ed?'✓ ':'')+'Alternar edição'],
+  vec&&['save','Salvar edições','',!d],
+  vec&&'-',
+  ['export',vec?'Exportar › Salvar feições como…':'Exportar › Salvar como…'],
+  ['props','Propriedades…'],
+  '-',
+  ['rename','Renomear camada…'],
+  ['remove','Remover camada']].filter(Boolean);
+ lyrCtx.innerHTML=`<div class="ctxT">${esc(L.name)}</div>`+it.map(o=>o==='-'?'<hr>':`<button role="menuitem" data-c="${o[0]}" ${o[3]?'disabled':''}><span>${o[1]}</span>${o[2]?`<kbd>${o[2]}</kbd>`:''}</button>`).join('');
+ lyrCtx.dataset.id=L.id;lyrCtx.style.display='block';
+ const w=lyrCtx.offsetWidth,h=lyrCtx.offsetHeight;
+ lyrCtx.style.left=Math.max(4,Math.min(x,innerWidth-w-4))+'px';lyrCtx.style.top=Math.max(4,Math.min(y,innerHeight-h-4))+'px';
+ lyrCtx.querySelector('button:not(:disabled)')?.focus()}
+
+function openProps(L){
+ ctxSetActive(L);if(S.tab!=='map')setTab('map');document.body.classList.add('sideOpen');
+ const sec=$('#styleSec');sec.scrollIntoView({block:'start'});sec.style.outline='2px solid #1f6feb';setTimeout(()=>sec.style.outline='',1600);
+ toast('No QGIS: clique duplo na camada abre “Propriedades da camada”, com as abas Simbologia, Rótulos e Campos. Aqui, as mesmas opções ficam no painel “Estilo da camada”.',7000)}
+
+async function exportAs(L){
+ if(L.gtype==='raster'){if(typeof rasExportDialog==='function')return rasExportDialog(L);return}
+ const f=await modal(`Salvar feições como… “${esc(L.name)}”`,`<p>Formato do arquivo:</p>
+  <div class="row"><label style="min-width:0"><input type="radio" name="ctxF" value="gpkg" checked> <b>GeoPackage (.gpkg)</b>: o formato padrão do QGIS</label></div>
+  <div class="row"><label style="min-width:0"><input type="radio" name="ctxF" value="shp"> Shapefile (.zip)</label></div>
+  <div class="row"><label style="min-width:0"><input type="radio" name="ctxF" value="geo"> GeoJSON</label></div>
+  <div class="row"><label style="min-width:0"><input type="radio" name="ctxF" value="kml"> KML/KMZ (Google Earth)</label></div>
+  <p class="muted">No QGIS: clique direito na camada › Exportar › Salvar feições como…</p>`,
+  [{t:'Cancelar',v:null},{t:'Continuar',primary:true,v:m=>m.querySelector('input[name=ctxF]:checked').value}]);
+ if(!f)return;
+ ({gpkg:()=>exportGpkgDialog(L),shp:()=>exportShpDialog(L),geo:()=>exportGeoJSON(),kml:()=>gpsExportDialog('kml')})[f]()}
+
+lyrCtx.addEventListener('click',async e=>{const b=e.target.closest('button[data-c]');if(!b||b.disabled)return;const L=layerById(lyrCtx.dataset.id),c=b.dataset.c;ctxClose();if(!L)return;
+ const row=document.querySelector(`#layers .lyr[data-id="${CSS.escape(L.id)}"]`);
+ if(c==='zoom'){if(S.tab!=='map')setTab('map');zoomBB(dataExtentOf(L))}
+ else if(c==='table')toggleAttr(true);
+ else if(c==='edit')toggleEditing(L);
+ else if(c==='save')saveEdits();
+ else if(c==='export')exportAs(L);
+ else if(c==='props')openProps(L);
+ else if(c==='rename')row?.querySelector('[data-a="rn"]')?.click();
+ else if(c==='remove')row?.querySelector('[data-a="rm"]')?.click()});
+lyrCtx.addEventListener('keydown',e=>{const bs=[...lyrCtx.querySelectorAll('button:not(:disabled)')],i=bs.indexOf(document.activeElement);
+ if(e.key==='Escape'){e.preventDefault();ctxClose()}
+ else if(e.key==='ArrowDown'){e.preventDefault();bs[(i+1)%bs.length]?.focus()}
+ else if(e.key==='ArrowUp'){e.preventDefault();bs[(i-1+bs.length)%bs.length]?.focus()}});
+document.addEventListener('pointerdown',e=>{if(lyrCtx.style.display==='block'&&!e.target.closest('#lyrCtx'))ctxClose()},true);
+addEventListener('resize',ctxClose);addEventListener('blur',ctxClose);
+$('#layers').addEventListener('scroll',ctxClose,true);
+
+const layers=$('#layers');
+layers.addEventListener('contextmenu',e=>{const row=e.target.closest('.lyr');if(!row)return;e.preventDefault();const L=layerById(row.dataset.id);if(L)ctxOpen(L,e.clientX,e.clientY)});
+// toque longo (celulares que não disparam o menu de contexto)
+{let t=null,p0=null;
+ layers.addEventListener('pointerdown',e=>{if(e.pointerType!=='touch')return;const row=e.target.closest('.lyr');if(!row||e.target.closest('button,input'))return;p0=[e.clientX,e.clientY];clearTimeout(t);t=setTimeout(()=>{t=null;const L=layerById(row.dataset.id);if(L)ctxOpen(L,p0[0],p0[1])},550)});
+ const cancel=e=>{if(t&&(!e||e.type!=='pointermove'||Math.hypot(e.clientX-p0[0],e.clientY-p0[1])>8)){clearTimeout(t);t=null}};
+ layers.addEventListener('pointermove',cancel);layers.addEventListener('pointerup',cancel);layers.addEventListener('pointercancel',cancel)}
+// clique duplo na camada: Propriedades (gesto do QGIS). O painel é redesenhado a cada clique,
+// por isso o clique duplo é reconhecido pelo intervalo entre dois cliques na mesma camada.
+{let last={id:null,t:0};
+ layers.addEventListener('click',e=>{const row=e.target.closest('.lyr');setTimeout(edActiveChanged,0);
+  if(!row||e.target.closest('button,input')){last={id:null,t:0};return}
+  const id=row.dataset.id,now=performance.now();
+  if(last.id===id&&now-last.t<450){last={id:null,t:0};const L=layerById(id);if(L)openProps(L)}else last={id,t:now}})}
+
+// F6: tabela de atributos da camada ativa (atalho do QGIS)
+document.addEventListener('keydown',e=>{const tag=document.activeElement.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||document.querySelector('.modal-bg'))return;
+ if(e.key==='F6'){e.preventDefault();if(!activeLayer())return toast('Selecione uma camada.');if(S.tab!=='map')setTab('map');toggleAttr(true)}});
+
+edRefresh();renderLayers();
+}
 </script>
 </body>
 </html>
