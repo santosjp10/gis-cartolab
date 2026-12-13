@@ -6853,7 +6853,8 @@ edRefresh();renderLayers();
    1. Nível de processamento das cenas e subtração do pixel escuro (DOS)   — semana 3
    2. Perfil espectral do pixel                                          — semanas 4, 12 e 13
    3. Serviços brasileiros a mais na lista de Serviços web                — semanas 2, 10 e 14
-   4. Filtragem espacial                                                 — semana 11 */
+   4. Filtragem espacial                                                 — semana 11
+   5. Quadro de comparação de classificadores e gama do SVM              — semana 13 */
 {
 const srLast=()=>[...document.querySelectorAll('.modal-bg')].at(-1);
 const srNum=(v,d)=>v===v&&v!=null?fmt(v,d):'—';
@@ -7077,6 +7078,33 @@ async function srFilterDialog(){if(!needRaster())return;
  hist('filtro',{L:L.name,out:N.name,filtro:v.f,janela:v.k,pesos:v.K,bandas:idx.map(b=>R.names[b])});S.styleVer++;renderLayers();renderStyle();redraw();invalidateLayout();
  toast(`Camada “${N.name}” criada. Compare com a original ligando e desligando as camadas.`,5000);return N}
 SRF.filterDialog=srFilterDialog;
+
+/* ================= 5. comparar classificadores e gama do SVM (semana 13) ================= */
+// Cada classificação supervisionada entra num quadro com método, parâmetros, amostras, exatidão e Kappa,
+// para comparar Random Forest, SVM e MaxVer sem anotar à mão. O quadro vive enquanto a página estiver aberta.
+const CMP=CL.cmp=CL.cmp||[];let cmpS=null,cmpA=null,cmpP=null;if(CL.svG===undefined)CL.svG=null;
+{const o=supChange;supChange=function(c,t){if(c==='svG'){const v=parseFloat(String(t.value).replace(',','.'));CL.svG=v>0?v:null;return true}return o.apply(this,arguments)}}
+{const o=supRunW;supRunW=function(fn,args){if(fn==='supRun'){args=args.slice();const m=args[0],d=args[7];if(m==='svm'&&CL.svG>0)args[9]={...args[9],gamma:CL.svG};
+  cmpP={m,trees:CL.trees,C:CL.svC,g:m==='svm'?(CL.svG>0?CL.svG:1/d):null,gdef:!(CL.svG>0),d}}return o.call(this,fn,args,...[].slice.call(arguments,2))}}
+{const o=supStep3;supStep3=function(){let h=o.apply(this,arguments);if(CL.smethod!=='svm')return h;
+ const obj=CL.unit==='obj',def=obj?'1 ÷ número de atributos':`1 ÷ ${CL.d} bandas = ${fmt(1/CL.d,3)}`;
+ return h.replace('maior = fronteiras mais ajustadas às amostras</span></div>',m=>m+`<div class="row"><label>Gama (γ) do núcleo</label><input type="number" data-c="svG" min="0" step="any" value="${CL.svG??''}" placeholder="${obj?'padrão':fmt(1/CL.d,3)}" style="width:70px" aria-label="Gama do núcleo RBF"><span class="muted">vazio = padrão (${def}). Maior = núcleo mais estreito: fronteiras mais sinuosas e risco de decorar as amostras. Menor = fronteiras mais suaves.</span></div>`)}}
+{const o=clsRender;clsRender=function(){
+ if(CL.sres&&CL.sres!==cmpS){cmpS=CL.sres;const r=CL.sres,p=cmpP||{};
+  CMP.push({n:CMP.length+1,m:r.name,unit:r.obj?'objeto':'pixel',par:p.m==='rf'?`${p.trees} árvores`:p.m==='svm'?`C = ${fmt(p.C,2)} · γ = ${fmt(p.g,3)}${p.gdef?' (padrão)':''}`:'—',nt:r.nt,nv:r.nv,oob:r.oob,oa:r.acc?r.acc.oa:null,k:r.acc?r.acc.kappa:null,oaP:null,kP:null,np:null,ms:r.ms});cmpA=CL.acc}
+ if(CL.acc&&CL.acc!==cmpA){cmpA=CL.acc;if(CL.acc.src!=='hold'&&CMP.length){const x=CMP.at(-1);x.oaP=CL.acc.a.oa;x.kP=CL.acc.a.kappa;x.np=CL.acc.a.n}}
+ return o.apply(this,arguments)}}
+const srLK=k=>k==null?'':k<0?'pior que o acaso':k<=0.2?'leve':k<=0.4?'razoável':k<=0.6?'moderada':k<=0.8?'substancial':'quase perfeita';
+function srCmpHTML(){if(!CMP.length)return'';const kk=x=>x.kP!=null?x.kP:x.k,best=CMP.reduce((b,x)=>kk(x)!=null&&(b==null||kk(x)>kk(b))?x:b,null),pc=v=>v==null?'—':fmt(v*100,1)+'%',kf=v=>v==null?'—':fmt(v,3);
+ const curto=m=>m.replace(/ \(núcleo RBF\)/,'').replace(/Máxima Verossimilhança \(MaxVer\)/,'MaxVer').replace(/Distância mínima.*/,'Dist. mínima'),hasO=CMP.some(x=>x.oob!=null),hasP=CMP.some(x=>x.kP!=null),R='text-align:right;white-space:nowrap';
+ return `<h5>Quadro de comparação (${CMP.length} ${CMP.length===1?'rodada':'rodadas'})</h5><table class="clt" style="width:100%;font-size:12px"><thead><tr><th>#</th><th>Classificador</th>${hasO?'<th title="Random Forest: exatidão fora da bolsa">OOB</th>':''}<th title="Validação com as amostras reservadas">Exatidão</th><th>Kappa</th>${hasP?'<th title="Avaliação com pontos de validação (passo 4)">Kappa pontos</th>':''}</tr></thead><tbody>${CMP.map(x=>`<tr${x===best&&CMP.length>1?' style="font-weight:600;background:#dafbe1"':''} title="${esc(`${x.par} · treino ${x.nt}, validação ${x.nv} · ${fmt(x.ms/1000,1)} s`)}"><td>${x.n}</td><td>${esc(curto(x.m))}${x.unit==='objeto'?' (obj.)':''}<div class="muted" style="font-size:11px;font-weight:400">${esc(x.par)}</div></td>${hasO?`<td style="${R}">${pc(x.oob)}</td>`:''}<td style="${R}">${pc(x.oa)}</td><td style="${R}" title="${srLK(x.k)}">${kf(x.k)}</td>${hasP?`<td style="${R}" title="${srLK(x.kP)}">${kf(x.kP)}</td>`:''}</tr>`).join('')}</tbody></table>
+ <p class="cltx muted" style="font-size:11px">Compare rodadas com as mesmas amostras e a mesma validação. ${best&&CMP.length>1?`Maior Kappa: rodada ${best.n} (${esc(curto(best.m))}), concordância ${srLK(kk(best))} (Landis e Koch, 1977). `:''}O CSV traz também amostras e tempo.</p>
+ <div class="clact"><button class="sm" data-srcmp="csv">Quadro (CSV)</button><button class="sm" data-srcmp="clr">Limpar o quadro</button></div>`}
+{const o=supResHTML;supResHTML=function(){return o.apply(this,arguments)+srCmpHTML()}}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-srcmp]');if(!b)return;
+ if(b.dataset.srcmp==='clr'){CMP.length=0;cmpS=CL.sres;clsRender();return}
+ const n=v=>v==null?'':String(Math.round(v*1e4)/1e4).replace('.',',');
+ download('comparacao_classificadores.csv',new Blob(['﻿rodada;classificador;unidade;parametros;treino;validacao;oob;exatidao_global;kappa;exatidao_pontos;kappa_pontos;n_pontos;tempo_s\r\n'+CMP.map(x=>[x.n,x.m,x.unit,x.par,x.nt,x.nv,n(x.oob),n(x.oa),n(x.k),n(x.oaP),n(x.kP),x.np||'',n(x.ms/1000)].join(';')).join('\r\n')+'\r\n'],{type:'text/csv'}))});
 
 /* ================= menus ================= */
 srMenu('mosaic','dos','Correção atmosférica simples (DOS)…','DOS1 (complemento Semi-Automatic Classification)',srDosDialog);
