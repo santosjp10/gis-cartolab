@@ -6310,7 +6310,9 @@ Perfil espectral|Spectral profile|Perfil espectral
 + Outro ponto|+ Another point|+ Otro punto
 Tabela (CSV)|Table (CSV)|Tabla (CSV)
 Limpar|Clear|Limpiar
-Aplicar assim mesmo|Apply anyway|Aplicar de todos modos`;
+Aplicar assim mesmo|Apply anyway|Aplicar de todos modos
+Filtragem espacial (média, mediana, bordas)…|Spatial filtering (mean, median, edges)…|Filtrado espacial (media, mediana, bordes)…
+Filtragem espacial|Spatial filtering|Filtrado espacial`;
 const I18N={lang:'pt',map:null,obs:null,LANGS:{pt:'Português',es:'Español',en:'English'}};
 function i18nMap(l){const m=new Map(),k=l==='en'?1:l==='es'?2:0;if(!k)return m;for(const ln of I18N_RAW.split('\n')){const a=ln.split('|');if(a.length===3&&a[k]&&a[k]!==a[0])m.set(a[0],a[k])}return m}
 const I18N_SKIP='svg,canvas,textarea,script,style,td,th,[contenteditable],[data-noi18n],#layoutView,#tableView,#bmAttr,.toast';
@@ -6850,7 +6852,8 @@ edRefresh();renderLayers();
    Este arquivo é a cópia legível do bloco <script id="srFerramentas"> de index.html; tools/montar.py o insere lá.
    1. Nível de processamento das cenas e subtração do pixel escuro (DOS)   — semana 3
    2. Perfil espectral do pixel                                          — semanas 4, 12 e 13
-   3. Serviços brasileiros a mais na lista de Serviços web                — semanas 2, 10 e 14 */
+   3. Serviços brasileiros a mais na lista de Serviços web                — semanas 2, 10 e 14
+   4. Filtragem espacial                                                 — semana 11 */
 {
 const srLast=()=>[...document.querySelectorAll('.modal-bg')].at(-1);
 const srNum=(v,d)=>v===v&&v!=null?fmt(v,d):'—';
@@ -7009,8 +7012,75 @@ $('#idPop').addEventListener('click',e=>{const b=e.target.closest('[data-spx]');
 for(const p of[['https://cnuc-mapserv.mma.gov.br/cgi-bin/mapserv','MMA — Cadastro Nacional de Unidades de Conservação (CNUC)'],
  ['https://www.snirh.gov.br/arcgis/services/SPR/Massa_dagua/MapServer/WMSServer','ANA — Massas d’água (SNIRH)']])if(!OGC_PRESETS.some(q=>q[0]===p[0]))OGC_PRESETS.push(p);
 
+/* ================= 4. filtragem espacial (semana 11) ================= */
+const BIN={3:[1,2,1],5:[1,4,6,4,1],7:[1,6,15,20,15,6,1]};
+const SR_FILT={
+ mean:{n:'Média (passa-baixa)',k:[3,5,7],q:'r.neighbors (average)',d:'Cada pixel vira a média da janela. Suaviza o ruído e os detalhes finos, mas também borra as bordas.',K:k=>Array(k*k).fill(1),norm:true},
+ gauss:{n:'Gaussiano',k:[3,5,7],q:'Gaussian filter (SAGA)',d:'Média ponderada: os vizinhos mais próximos pesam mais. Suaviza borrando menos que a média simples.',K:k=>{const b=BIN[k];return b.flatMap(a=>b.map(c=>a*c))},norm:true},
+ median:{n:'Mediana',k:[3,5,7],q:'r.neighbors (median)',d:'Cada pixel vira o valor do meio dos vizinhos ordenados. Remove ruído do tipo “sal e pimenta” e preserva as bordas melhor que a média.',ord:'median'},
+ mode:{n:'Moda (maioria)',k:[3,5,7],q:'r.neighbors (mode), Majority filter (SAGA)',d:'Cada pixel vira o valor mais frequente da janela. Usado depois da classificação para limpar pixels isolados (efeito “sal e pimenta”) sem criar valores novos.',ord:'mode'},
+ high:{n:'Passa-alta (realce de detalhes)',k:[3,5,7],q:'r.mfilter (GRASS)',d:'O centro recebe peso positivo e os vizinhos, negativo. Remove o “fundo” uniforme e deixa os detalhes e as bordas. A soma dos pesos é zero.',K:k=>{const a=Array(k*k).fill(-1);a[(k*k-1)/2]=k*k-1;return a}},
+ lap:{n:'Laplaciano (bordas em todas as direções)',k:[3],q:'r.mfilter (GRASS), Laplacian filter (SAGA)',d:'Segunda derivada: responde às mudanças bruscas de valor em qualquer direção. Valores longe de zero marcam bordas.',K:()=>[0,-1,0,-1,4,-1,0,-1,0]},
+ sobel:{n:'Sobel (intensidade de borda)',k:[3],q:'Edge detection, Sobel (SAGA)',d:'Combina dois núcleos, um para as bordas verticais (Gx) e outro para as horizontais (Gy). O resultado é √(Gx² + Gy²): quanto maior, mais forte a borda.',K:()=>[-1,0,1,-2,0,2,-1,0,1],K2:[-1,-2,-1,0,0,0,1,2,1]},
+ custom:{n:'Núcleo personalizado',k:[3,5,7],q:'r.mfilter (GRASS)',d:'Digite os pesos. Se a soma não for zero, o resultado é dividido pela soma (como na média).',K:k=>{const a=Array(k*k).fill(0);a[(k*k-1)/2]=1;return a},edit:true}};
+// filtra a matriz A (W×H). NaN é ignorado nos filtros que normalizam; nos de borda, um vizinho sem dado anula o pixel.
+async function srFilter(A,W,H,f,k,K,prog){const r=(k-1)/2,out=new Float32Array(W*H).fill(NaN),buf=new Float64Array(k*k),F=SR_FILT[f];
+ const sum=K?K.reduce((a,b)=>a+b,0):0,norm=F.norm||(f==='custom'&&Math.abs(sum)>1e-12),K2=F.K2||null;let last=performance.now();
+ for(let y=0;y<H;y++){
+  for(let x=0;x<W;x++){const c=A[y*W+x];if(c!==c)continue;
+   if(F.ord){let n=0;for(let dy=-r;dy<=r;dy++){const yy=y+dy;if(yy<0||yy>=H)continue;for(let dx=-r;dx<=r;dx++){const xx=x+dx;if(xx<0||xx>=W)continue;const v=A[yy*W+xx];if(v===v)buf[n++]=v}}
+    if(F.ord==='median'){const s=buf.subarray(0,n).sort();out[y*W+x]=n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2}
+    else{const m=new Map();let best=c,bn=0;for(let i=0;i<n;i++)m.set(buf[i],(m.get(buf[i])||0)+1);for(const[v,q]of m)if(q>bn||(q===bn&&v===c)){best=v;bn=q}out[y*W+x]=best}continue}
+   let s1=0,s2=0,ws=0,bad=false,i=0;
+   for(let dy=-r;dy<=r;dy++){const yy=Math.min(H-1,Math.max(0,y+dy));for(let dx=-r;dx<=r;dx++,i++){const xx=Math.min(W-1,Math.max(0,x+dx)),v=A[yy*W+xx],w=K[i];
+     if(v!==v){if(norm)continue;bad=true;break}s1+=w*v;ws+=w;if(K2)s2+=K2[i]*v}if(bad)break}
+   out[y*W+x]=bad?NaN:K2?Math.hypot(s1,s2):norm?(ws?s1/ws:NaN):s1}
+  if((y&15)===0&&performance.now()-last>100){last=performance.now();prog(y/H);await new Promise(res=>setTimeout(res,0))}}
+ return out}
+SRF.filter=srFilter;
+function srKernelHTML(f,k,K){const F=SR_FILT[f];
+ if(F.ord)return `<div class="muted" style="font-size:12px">Não usa pesos: ordena os ${k*k} valores da janela ${k} × ${k} e escolhe ${F.ord==='median'?'o do meio':'o mais frequente'}.</div>`;
+ const g=(M,lab)=>`<div><div class="muted" style="font-size:11px">${lab}</div><table class="srK" style="border-collapse:collapse;font:12px ui-monospace,monospace">${Array.from({length:k},(_,y)=>`<tr>${Array.from({length:k},(_,x)=>{const i=y*k+x,v=M[i];return`<td style="border:1px solid #d0d7de;padding:0;text-align:center;background:${v>0?'#ddf4ff':v<0?'#ffebe9':'#fff'}">${F.edit?`<input data-kw="${i}" value="${v}" style="width:38px;border:0;text-align:center;background:transparent;font:inherit" aria-label="peso linha ${y+1} coluna ${x+1}">`:`<span style="display:inline-block;min-width:30px;padding:3px 2px">${v}</span>`}</td>`}).join('')}</tr>`).join('')}</table></div>`;
+ const sum=K.reduce((a,b)=>a+b,0);
+ return `<div style="display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap">${g(K,F.K2?'Gx (bordas verticais)':'Pesos')}${F.K2?g(F.K2,'Gy (bordas horizontais)'):''}<div class="muted" style="font-size:12px;max-width:220px">Soma dos pesos: <b>${fmt(sum,2)}</b>${F.norm||(f==='custom'&&sum)?` · o resultado é dividido por ${fmt(sum,2)}`:''}.</div></div>`}
+async function srFilterDialog(){if(!needRaster())return;
+ const Ls=rasters().filter(L=>!L.ras.emb);let L=Ls.find(x=>x.id===S.active)||Ls[0];
+ let f=L.style.mode==='class'?'mode':'mean',k=3,K=SR_FILT[f].K?SR_FILT[f].K(k):null;
+ const body=`<div class="row"><label>Imagem</label><select id="sfL" style="flex:1">${Ls.map(x=>`<option value="${x.id}" ${x===L?'selected':''}>${esc(x.name)}</option>`).join('')}</select></div>
+ <div class="row"><label>Banda</label><select id="sfB" style="flex:1"></select></div>
+ <div class="row"><label>Filtro</label><select id="sfF" style="flex:1">${Object.entries(SR_FILT).map(([key,v])=>`<option value="${key}">${v.n}</option>`).join('')}</select><label style="min-width:0;margin-left:8px">Janela</label><select id="sfK"></select></div>
+ <p id="sfD" style="margin:4px 0 8px"></p><div id="sfKer"></div>
+ <div style="display:flex;gap:10px;margin-top:10px;flex-wrap:wrap"><figure style="margin:0"><canvas id="sfP0" width="192" height="192" style="border:1px solid #d0d7de;image-rendering:pixelated;display:block"></canvas><figcaption class="muted" style="font-size:11px">original (centro da vista)</figcaption></figure><figure style="margin:0"><canvas id="sfP1" width="192" height="192" style="border:1px solid #d0d7de;image-rendering:pixelated;display:block"></canvas><figcaption class="muted" style="font-size:11px">filtrada (prévia)</figcaption></figure></div>
+ <div class="row" style="margin-top:8px"><label>Nome</label><input id="sfN" type="text" style="flex:1"></div>`;
+ const v=await modal('Filtragem espacial',body,[{t:'Cancelar',v:null},{t:'Aplicar',primary:true,v:m=>({L:layerById(m.querySelector('#sfL').value),b:m.querySelector('#sfB').value,f,k,K:K&&K.slice(),name:m.querySelector('#sfN').value.trim()})}],m=>{
+  m.querySelector('.modal').style.minWidth='min(620px,96vw)';const q=s=>m.querySelector(s);let pv=0;
+  const bands=()=>{const X=layerById(q('#sfL').value),n=X.ras.names;q('#sfB').innerHTML=(n.length>1?`<option value="all">todas as bandas (${n.length})</option>`:'')+n.map((nm,b)=>`<option value="${b}">${esc(nm)}</option>`).join('');
+   if(n.length>1&&X.style.mode==='rgb')q('#sfB').value='all';else q('#sfB').value=String(X.style.band||0)};
+  const prev=()=>{const my=++pv;setTimeout(async()=>{if(my!==pv)return;const X=layerById(q('#sfL').value),R=X.ras,bv=q('#sfB').value,b=bv==='all'?(X.style.mode==='rgb'?X.style.rgb[0]:0):+bv;
+   const[cx,cy]=s2w(CW/2,CH/2);let c0=Math.floor((cx-R.x0)/R.rx)-48,r0=Math.floor((R.y0-cy)/R.ry)-48;c0=Math.max(0,Math.min(R.W-96,c0));r0=Math.max(0,Math.min(R.H-96,r0));const w=Math.min(96,R.W),h=Math.min(96,R.H);
+   const A=new Float32Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++)A[y*w+x]=R.bands[b][(r0+y)*R.W+c0+x];
+   const B=await srFilter(A,w,h,f,k,K,()=>{});if(my!==pv||!document.body.contains(m))return;
+   const cls=X.style.mode==='class'&&(f==='mode'||f==='median')?X.style:null;
+   for(const[id,M]of[['#sfP0',A],['#sfP1',B]]){const C=q(id),x=C.getContext('2d'),im=x.createImageData(w,h),vs=[...M].filter(t=>t===t).sort((a,b)=>a-b),lo=vs[Math.floor(vs.length*0.02)]??0,hi=vs[Math.floor(vs.length*0.98)]??1,ci=cls?rasClassIndex(cls):null;
+    for(let i=0;i<w*h;i++){const t=M[i];let rgb=[255,255,255];if(t===t){if(ci){const j=ci(t);const hx=j>=0?cls.classes[j].color:'#ffffff';rgb=[1,3,5].map(o=>parseInt(hx.slice(o,o+2),16))}else{const g=Math.max(0,Math.min(255,Math.round((t-lo)/((hi-lo)||1)*255)));rgb=[g,g,g]}}im.data.set([...rgb,255],i*4)}
+    C.width=w;C.height=h;C.style.width=Math.round(192*w/96)+'px';C.style.height=Math.round(192*h/96)+'px';x.putImageData(im,0,0)}},120)};
+  const upF=()=>{const F=SR_FILT[f];q('#sfK').innerHTML=F.k.map(n=>`<option value="${n}" ${n===k?'selected':''}>${n} × ${n}</option>`).join('');if(!F.k.includes(k)){k=F.k[0];q('#sfK').value=String(k)}
+   K=F.K?F.K(k):null;q('#sfD').textContent=F.d;q('#sfKer').innerHTML=srKernelHTML(f,k,K);const X=layerById(q('#sfL').value);q('#sfN').value=`${X.name} — ${F.n.replace(/ \(.*\)$/,'')} ${k}×${k}`;
+   q('#sfKer').querySelectorAll('[data-kw]').forEach(i=>i.oninput=()=>{const t=parseFloat(i.value.replace(',','.'));K[+i.dataset.kw]=isFinite(t)?t:0;const sum=K.reduce((a,b)=>a+b,0),el=q('#sfKer .muted:last-child');if(el)el.innerHTML=`Soma dos pesos: <b>${fmt(sum,2)}</b>${Math.abs(sum)>1e-12?` · o resultado é dividido por ${fmt(sum,2)}`:''}.`;prev()});prev()};
+  q('#sfF').value=f;q('#sfF').onchange=()=>{f=q('#sfF').value;upF()};q('#sfK').onchange=()=>{k=+q('#sfK').value;upF()};q('#sfL').onchange=()=>{bands();upF()};q('#sfB').onchange=prev;bands();upF()});
+ if(!v||!v.L)return;L=v.L;const R=L.ras,idx=v.b==='all'?R.names.map((_,b)=>b):[+v.b],F=SR_FILT[v.f];
+ const out=await rasBusy(`Filtrando (${F.n.toLowerCase()}, ${v.k} × ${v.k})…`,async prog=>{const o=[];for(let j=0;j<idx.length;j++)o.push(await srFilter(R.bands[idx[j]],R.W,R.H,v.f,v.k,v.K,p=>prog((j+p)/idx.length)));return o});
+ const N=addRasterLayer(v.name||L.name+' (filtrada)',{...gridOf(L),bands:out},idx.map(b=>R.names[b]),L.srcCrs,{});
+ const keep=(v.f==='mode'||v.f==='median'||v.f==='mean'||v.f==='gauss');
+ if(keep&&idx.length===R.names.length)for(const key of['mode','rgb','band','stretch','ramp','classes','method','srcRes','zeroNA'])if(L.style[key]!==undefined)N.style[key]=JSON.parse(JSON.stringify(L.style[key]));
+ if(!keep||idx.length===1&&L.style.mode!=='class'){N.style.mode='gray';N.style.band=0;N.style.stretch='p2'}
+ hist('filtro',{L:L.name,out:N.name,filtro:v.f,janela:v.k,pesos:v.K,bandas:idx.map(b=>R.names[b])});S.styleVer++;renderLayers();renderStyle();redraw();invalidateLayout();
+ toast(`Camada “${N.name}” criada. Compare com a original ligando e desligando as camadas.`,5000);return N}
+SRF.filterDialog=srFilterDialog;
+
 /* ================= menus ================= */
 srMenu('mosaic','dos','Correção atmosférica simples (DOS)…','DOS1 (complemento Semi-Automatic Classification)',srDosDialog);
+srMenu('compose','filt','Filtragem espacial (média, mediana, bordas)…','r.neighbors, r.mfilter (GRASS); filtros do SAGA',srFilterDialog);
 srMenu('index','spec','Perfil espectral de pixels…','Perfil espectral (complementos Value Tool, Profile Tool)',()=>srSpecOpen(null));
 }
 </script>
