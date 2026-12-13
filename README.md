@@ -1,4 +1,4 @@
-# CartoLab — versão de teste 3.6 (ponte para o QGIS e ferramentas da disciplina)
+# CartoLab — versão de teste 3.7 (ponte para o QGIS e ferramentas da disciplina)
 
 > Esta é uma **versão de teste**, separada da versão estável (https://santosjp10.github.io/cartolab/).
 > Ela guarda projetos, salvamento automático e cópia offline **separados** da versão estável:
@@ -44,7 +44,7 @@ Também: ao abrir um painel de ferramenta sobre o mapa (Classificação, Terreno
 
 **Correção:** cancelar com Esc a edição de uma célula da tabela gerava um erro interno (presente na 3.0.14).
 
-## Ferramentas de sensoriamento remoto e da disciplina (3.4 a 3.6)
+## Ferramentas de sensoriamento remoto e da disciplina (3.4 a 3.7)
 
 Pedidas pelo plano da disciplina Sensoriamento Remoto e SIG (2027/01), na ordem das semanas em que são usadas.
 
@@ -69,6 +69,13 @@ Pedidas pelo plano da disciplina Sensoriamento Remoto e SIG (2027/01), na ordem 
 **18. Raster › Temperatura de superfície (Landsat)** (semanas 2 e 16). Converte a banda térmica do Landsat 8/9 Coleção 2 nível 2 em °C: ST_B10 de arquivo (números digitais × 0,00341802 + 149 − 273,15) ou LWIR11 do STAC (já em kelvin). Detecta a unidade pela média da banda.
 
 **19. Radar Sentinel-1 na busca STAC** (semanas 2 e 14). A coleção `sentinel-1-rtc` do Planetary Computer entra na lista; a busca não filtra nuvens; ao carregar, VV e VH passam para decibéis e a camada abre como composição VV, VH, VV − VH.
+
+**20. Acesso do professor (ID e senha).** Ferramentas › Entrar como professor. Só com o professor conectado aparecem *Atividade: criar ou editar* e *Atividade: corrigir entregas*. A senha não é guardada: dela se deriva uma chave (PBKDF2-SHA-256, 150 mil iterações, sal tirado do ID) que fica só na sessão da aba. O mesmo ID e a mesma senha valem em qualquer computador; no primeiro acesso de um ID num navegador, a senha é pedida duas vezes (mínimo de 8 caracteres). Não há recuperação de senha.
+- Toda atividade criada leva o ID do professor, um verificador da senha e uma assinatura (HMAC-SHA-256) do enunciado, das etapas, dos critérios e do prazo. Só o dono abre o editor de uma atividade já criada; outro professor, ou um aluno que crie o próprio acesso, recebe a mensagem “Atividade de outro professor”.
+- **Correção protegida:** só corrige com a atividade do professor aberta (sem ela, o CartoLab pede para abri-la) e recusa uma atividade aberta cuja assinatura não confere. A nota usa sempre os critérios e o prazo da cópia do professor.
+- **Atividade alterada:** cada entrega mostra se a atividade dentro dela está *original*, *alterada pelo aluno*, *sem assinatura* (arquivo antigo) ou *de outro professor*; o CSV de notas ganha a coluna `atividade`.
+- Limite: sem servidor, os critérios continuam dentro do arquivo da atividade (para o aluno poder usar *Conferir*); um aluno com conhecimento técnico consegue lê-los, mas não consegue alterá-los sem que a correção perceba.
+- Correção: *Novo projeto* agora também fecha a atividade e a entrega do projeto anterior.
 
 Todas as ferramentas novas aparecem na Caixa de ferramentas, com o nome equivalente no QGIS.
 

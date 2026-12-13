@@ -1185,7 +1185,7 @@ async function installLocal(){const local=location.protocol==='file:';const isWi
  const r=await modal('Instalar na área de trabalho',body,[{t:'Fechar',v:null},{t:'Instalador Linux (.sh)',primary:!isWin,v:'lin'},{t:'Instalador Windows (.bat)',primary:isWin,v:'win'}]);
  if(r==='win')download('instalar_CartoLab.bat',new Blob([winInstaller()],{type:'application/octet-stream'}));if(r==='lin')download('instalar_CartoLab.sh',new Blob([linuxInstaller()],{type:'text/x-sh'}))}
 /* ============ aplicativo web instalável (PWA) ============ */
-const APP_VERSION='3.6.0-teste';const CL_CRED={autor:'Jacinto Pereira Santos',inst:'Universidade Federal do Tocantins (UFT)',url:'https://santosjp10.github.io/cartolab/',marca:'CLJPS-UFT-2026'};const clCred=()=>{try{const a=decodeURIComponent(escape(atob('SmFjaW50byBQZXJlaXJhIFNhbnRvc3xVbml2ZXJzaWRhZGUgRmVkZXJhbCBkbyBUb2NhbnRpbnMgKFVGVCl8aHR0cHM6Ly9zYW50b3NqcDEwLmdpdGh1Yi5pby9jYXJ0b2xhYi98Q0xKUFMtVUZULTIwMjY='))).split('|');return{autor:a[0],inst:a[1],url:a[2],marca:a[3]}}catch(e){return CL_CRED}},clAscii=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[–—]/g,'-').replace(/[^\x20-\x7e]/g,'?'),clCredTxt=()=>{const c=clCred();return`CartoLab ${APP_VERSION} — ${c.autor}, ${c.inst} — ${c.url}`};/* CLJPS-UFT-2026 */const _clv='3.6.0-teste';
+const APP_VERSION='3.7.0-teste';const CL_CRED={autor:'Jacinto Pereira Santos',inst:'Universidade Federal do Tocantins (UFT)',url:'https://santosjp10.github.io/cartolab/',marca:'CLJPS-UFT-2026'};const clCred=()=>{try{const a=decodeURIComponent(escape(atob('SmFjaW50byBQZXJlaXJhIFNhbnRvc3xVbml2ZXJzaWRhZGUgRmVkZXJhbCBkbyBUb2NhbnRpbnMgKFVGVCl8aHR0cHM6Ly9zYW50b3NqcDEwLmdpdGh1Yi5pby9jYXJ0b2xhYi98Q0xKUFMtVUZULTIwMjY='))).split('|');return{autor:a[0],inst:a[1],url:a[2],marca:a[3]}}catch(e){return CL_CRED}},clAscii=t=>String(t).normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[–—]/g,'-').replace(/[^\x20-\x7e]/g,'?'),clCredTxt=()=>{const c=clCred();return`CartoLab ${APP_VERSION} — ${c.autor}, ${c.inst} — ${c.url}`};/* CLJPS-UFT-2026 */const _clv='3.7.0-teste';
 const WEB=/^https?:$/.test(location.protocol);
 const STANDALONE=()=>window.matchMedia('(display-mode: standalone)').matches||window.matchMedia('(display-mode: window-controls-overlay)').matches||navigator.standalone===true;
 let installEvt=null;
@@ -6318,7 +6318,13 @@ Detecção de mudanças entre duas datas|Change detection between two dates|Dete
 Temperatura de superfície (Landsat)…|Land surface temperature (Landsat)…|Temperatura de superficie (Landsat)…
 Roteiros da disciplina|Course guides|Guías de la asignatura
 Roteiro da semana|Guide of the week|Guía de la semana
-Prazo de entrega|Due date|Plazo de entrega`;
+Prazo de entrega|Due date|Plazo de entrega
+Entrar como professor…|Sign in as teacher…|Entrar como profesor…
+Entrar como professor|Sign in as teacher|Entrar como profesor
+ID do professor|Teacher ID|ID del profesor
+Senha|Password|Contraseña
+Repita a senha|Repeat the password|Repita la contraseña
+Entrar|Sign in|Entrar`;
 const I18N={lang:'pt',map:null,obs:null,LANGS:{pt:'Português',es:'Español',en:'English'}};
 function i18nMap(l){const m=new Map(),k=l==='en'?1:l==='es'?2:0;if(!k)return m;for(const ln of I18N_RAW.split('\n')){const a=ln.split('|');if(a.length===3&&a[k]&&a[k]!==a[0])m.set(a[0],a[k])}return m}
 const I18N_SKIP='svg,canvas,textarea,script,style,td,th,[contenteditable],[data-noi18n],#layoutView,#tableView,#bmAttr,.toast';
@@ -6865,7 +6871,8 @@ edRefresh();renderLayers();
    7. Prazo de entrega das atividades
    8. Roteiros da disciplina (Ajuda › Roteiros da disciplina)
    9. Temperatura de superfície do Landsat                               — semanas 2 e 16
-  10. Radar Sentinel-1 (Planetary Computer) na busca STAC                — semanas 2 e 14 */
+  10. Radar Sentinel-1 (Planetary Computer) na busca STAC                — semanas 2 e 14
+  11. Acesso do professor (ID e senha), atividade assinada e correção protegida */
 {
 const srLast=()=>[...document.querySelectorAll('.modal-bg')].at(-1);
 const srNum=(v,d)=>v===v&&v!=null?fmt(v,d):'—';
@@ -7189,10 +7196,10 @@ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.no
  return r}}
 // a entrega leva o prazo e a situação dentro do arquivo
 {const o=projPack;projPack=function(){const d=o.apply(this,arguments);if(d&&d.submission&&S.activity&&S.activity.due){d.submission={...d.submission,prazo:S.activity.due};const st=srSit(d.submission,S.activity.due);if(st){d.submission.no_prazo=st.ok;S.submission&&(S.submission.prazo=S.activity.due,S.submission.no_prazo=st.ok)}}return d}}
-// CSV de notas com prazo e situação
+// CSV de notas com prazo, situação e estado do arquivo da atividade (assinatura)
 {const o=download;download=function(name,blob){if(/_notas\.csv$/.test(name)&&typeof actGrades!=='undefined'&&actGrades.length){const G=actGrades.filter(g=>!g.err),crit=(G.find(g=>g.sc)||{}).sc,q=x=>`"${String(x??'').replace(/"/g,'""')}"`;
-  const hd=['aluno','matricula','turma','entrega','prazo','situacao',...(crit?crit.res.map((c,i)=>'C'+(i+1)):[]),'nota','arquivo'];
-  const rows=G.map(g=>{const due=(S.activity&&S.activity.due)||g.sub.prazo||(g.o&&g.o.activity&&g.o.activity.due),st=srSit(g.sub,due);return[q(g.sub.aluno||''),q(g.sub.matricula||''),q(g.sub.turma||''),q(g.sub.at?new Date(g.sub.at).toLocaleString('pt-BR'):''),q(due?srDt(due):''),q(st?st.t:''),...g.sc.res.map(x=>x.ok?mgN(x.pts,1):'0'),mgN(g.sc.nota,1),q(g.f)].join(';')});
+  const hd=['aluno','matricula','turma','entrega','prazo','situacao',...(crit?crit.res.map((c,i)=>'C'+(i+1)):[]),'nota','arquivo','atividade'];
+  const rows=G.map(g=>{const due=(S.activity&&S.activity.due)||g.sub.prazo||(g.o&&g.o.activity&&g.o.activity.due),st=srSit(g.sub,due);return[q(g.sub.aluno||''),q(g.sub.matricula||''),q(g.sub.turma||''),q(g.sub.at?new Date(g.sub.at).toLocaleString('pt-BR'):''),q(due?srDt(due):''),q(st?st.t:''),...g.sc.res.map(x=>x.ok?mgN(x.pts,1):'0'),mgN(g.sc.nota,1),q(g.f),q(g.atv?g.atv.t:'')].join(';')});
   blob=new Blob(['\ufeff'+hd.join(';')+'\r\n'+rows.join('\r\n')+'\r\n'],{type:'text/csv'})}
  return o.call(this,name,blob)}}
 
@@ -7294,6 +7301,65 @@ SRF.s1=srS1Post;
  try{if(r&&r.L&&/sentinel-1/i.test(it.collection)&&srS1Post(r.L))setTimeout(()=>{const s=document.querySelector('#stS');if(s)s.insertAdjacentHTML('beforeend',`<div class="srLvl" style="background:#ddf4ff;color:#0969da;border:1px solid #0969da44;border-radius:6px;padding:4px 8px;margin:4px 0;font-size:12px">◉ Radar: VV e VH convertidos para decibéis. Na composição, vermelho = VV, verde = VH, azul = VV − VH. Água lisa fica escura; vegetação densa reflete mais em VH; áreas urbanas ficam claras. As nuvens não aparecem.</div>`)},0);
   if(r&&r.L&&r.L.ras.names.some(n=>/lwir/i.test(n)))setTimeout(()=>{const s=document.querySelector('#stS');if(s)s.insertAdjacentHTML('beforeend',`<div class="srLvl" style="background:#fff1e5;color:#bc4c00;border:1px solid #bc4c0044;border-radius:6px;padding:4px 8px;margin:4px 0;font-size:12px">🌡 A banda térmica (LWIR11) está em kelvin. Use Raster › Temperatura de superfície para ter °C.</div>`)},0)}catch(e){console.warn(e)}
  return r}}
+
+/* ================= 11. acesso do professor (ID e senha), atividade assinada e correção protegida ================= */
+// Sem servidor: a senha nunca é guardada. Dela se deriva (PBKDF2-SHA-256, 150 mil iterações, sal tirado do ID) uma chave
+// que (a) gera o verificador gravado na atividade, para provar quem é o dono, e (b) assina a atividade (HMAC-SHA-256).
+// Só o dono abre o editor e corrige; a correção exige a atividade do professor aberta e marca entregas com atividade alterada.
+const PRF_SS='cartolab-teste.professor',PRF_LS='cartolab-teste.professores',PRF_IT=150000;
+const prfEnc=t=>new TextEncoder().encode(t),prfHex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''),prfUnhex=h=>new Uint8Array((h.match(/../g)||[]).map(x=>parseInt(x,16)));
+const prfNid=id=>String(id||'').trim().toLowerCase();
+let PRF=(()=>{try{const o=JSON.parse(sessionStorage.getItem(PRF_SS)||'null');return o&&o.id&&o.bits?{id:o.id,bits:prfUnhex(o.bits)}:null}catch(e){return null}})();
+async function prfDerive(id,pw){const salt=await crypto.subtle.digest('SHA-256',prfEnc('cartolab-professor:'+prfNid(id))),km=await crypto.subtle.importKey('raw',prfEnc(pw),'PBKDF2',false,['deriveBits']);
+ return new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt,iterations:PRF_IT,hash:'SHA-256'},km,256))}
+async function prfVer(bits){const b=new Uint8Array(bits.length+11);b.set(bits);b.set(prfEnc('verificador'),bits.length);return prfHex(await crypto.subtle.digest('SHA-256',b))}
+const prfCanon=A=>JSON.stringify([A.v||1,A.title||'',A.author||'',A.text||'',A.steps||[],!!A.show,A.k||'',A.due||null,A.pid||'',A.created||''],null,0);
+async function prfSign(bits,A){const k=await crypto.subtle.importKey('raw',bits,{name:'HMAC',hash:'SHA-256'},false,['sign']);return prfHex(await crypto.subtle.sign('HMAC',k,prfEnc(prfCanon(A))))}
+const prfProfiles=()=>{try{return JSON.parse(localStorage.getItem(PRF_LS)||'{}')}catch(e){return{}}};
+async function prfOwns(A){if(!PRF||!A||!A.pid)return false;return prfNid(A.pid)===prfNid(PRF.id)&&A.ver===await prfVer(PRF.bits)}
+async function prfStamp(A){if(!PRF||!A)return;A.pid=PRF.id;A.ver=await prfVer(PRF.bits);A.sig=await prfSign(PRF.bits,A)}
+async function prfCheckSig(A){if(!A||!A.sig||!PRF)return null;return A.sig===await prfSign(PRF.bits,A)}
+function prfMenu(){const ed=$('#mActEdit'),gr=$('#mActGrade');let b=$('#mProf');
+ if(!b&&ed){b=document.createElement('button');b.id='mProf';ed.before(b);b.onclick=()=>{document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));PRF?prfLogout():prfLogin()}}
+ if(b)b.textContent=PRF?`Professor: ${PRF.id} — sair`:'Entrar como professor…';if(ed)ed.style.display=PRF?'':'none';if(gr)gr.style.display=PRF?'':'none'}
+function prfLogout(){PRF=null;try{sessionStorage.removeItem(PRF_SS)}catch(e){}prfMenu();toast('Sessão de professor encerrada neste navegador.',3500)}
+async function prfLogin(motivo){if(!window.crypto||!crypto.subtle){toast('O acesso de professor precisa do CartoLab aberto por https (ou instalado).',6000);return false}
+ let o={id:'',pw:'',pw2:''};const P=prfProfiles();
+ const r=await modal('Entrar como professor',`${motivo?`<p style="margin-top:0">${esc(motivo)}</p>`:''}<div class="row"><label>ID do professor</label><input id="pfI" type="text" autocomplete="username" style="flex:1" placeholder="ex.: e-mail institucional ou SIAPE"></div>
+  <div class="row"><label>Senha</label><input id="pfP" type="password" autocomplete="current-password" style="flex:1"></div><div class="row" id="pfR2" style="display:none"><label>Repita a senha</label><input id="pfP2" type="password" autocomplete="new-password" style="flex:1"></div>
+  <p class="muted" id="pfN" style="font-size:12px">Use o mesmo ID e a mesma senha em qualquer computador: as atividades que você criar ficam ligadas a eles. A senha não é guardada e não pode ser recuperada; anote-a num lugar seguro.</p>`,
+  [{t:'Cancelar',v:null},{t:'Entrar',primary:true,v:'ok'}],m=>{const q=s=>m.querySelector(s),u=()=>{o={id:q('#pfI').value.trim(),pw:q('#pfP').value,pw2:q('#pfP2').value};const novo=o.id&&!P[prfNid(o.id)];q('#pfR2').style.display=novo?'':'none';
+   q('#pfN').innerHTML=novo?'<b>Primeiro acesso deste ID neste navegador.</b> Se você já criou atividades em outro computador, use exatamente o mesmo ID e a mesma senha. A senha precisa de pelo menos 8 caracteres e não pode ser recuperada.':'Use o mesmo ID e a mesma senha em qualquer computador. A senha não é guardada e não pode ser recuperada.'};m.addEventListener('input',u);u();setTimeout(()=>q('#pfI').focus(),50)});
+ if(!r)return false;if(!o.id||!o.pw){toast('Informe o ID e a senha.',4000);return false}
+ const nid=prfNid(o.id),novo=!P[nid];if(novo){if(o.pw.length<8){toast('A senha precisa de pelo menos 8 caracteres.',5000);return false}if(o.pw!==o.pw2){toast('As senhas não conferem.',4000);return false}}
+ geoBusy('Conferindo a senha…',0);let bits;try{bits=await prfDerive(o.id,o.pw)}finally{geoBusy(false)}const ver=await prfVer(bits);
+ if(!novo&&P[nid]!==ver){toast('Senha incorreta para este ID.',5000);return false}
+ if(novo){P[nid]=ver;try{localStorage.setItem(PRF_LS,JSON.stringify(P))}catch(e){}}
+ PRF={id:o.id,bits};try{sessionStorage.setItem(PRF_SS,JSON.stringify({id:o.id,bits:prfHex(bits)}))}catch(e){}prfMenu();toast(`Entrou como professor (${o.id}). A sessão vale até fechar esta aba.`,4500);return true}
+SRF.prof={login:prfLogin,logout:prfLogout,owns:prfOwns,state:()=>PRF&&PRF.id};
+// editor: só com professor logado, e só o dono edita uma atividade já criada
+{const o=actEditor;actEditor=async function(){if(!PRF&&!(await prfLogin('Criar e editar atividades é restrito ao professor.')))return;
+ const A=S.activity;if(A&&A.pid&&!(await prfOwns(A))){await modal('Atividade de outro professor',`<p>Esta atividade foi criada por <b>${esc(A.pid)}</b>. Só quem a criou pode editá-la, ver os valores esperados ou removê-la.</p><p class="muted">Se a atividade é sua, saia e entre de novo com o mesmo ID e a mesma senha usados para criá-la.</p>`,[{t:'Fechar',v:null,primary:true}]);return}
+ const r=await o.apply(this,arguments);if(S.activity&&S.activity!==A||S.activity&&!S.activity.sig){await prfStamp(S.activity);S.dirty=true}return r}}
+{const o=actExport;actExport=async function(){if(S.activity)await prfStamp(S.activity);return o.apply(this,arguments)}}
+// Novo projeto também fecha a atividade e a entrega (antes elas passavam para o projeto novo)
+{const o=newProject;newProject=async function(){const r=await o.apply(this,arguments);if(!S.layers.length&&(S.activity||S.submission)){S.activity=null;S.submission=null;actRender()}return r}}
+$('#mNew').onclick=newProject;
+// correção: professor logado, com a SUA atividade aberta; a assinatura de cada entrega é conferida
+{const o=actGrade;actGrade=async function(){if(!PRF&&!(await prfLogin('Corrigir entregas é restrito ao professor.')))return;const A=S.activity;
+ if(!A){const r=await modal('Abra a sua atividade antes de corrigir',`<p>A correção usa os critérios e o prazo da <b>sua</b> cópia da atividade, nunca os que vêm dentro das entregas. Abra o arquivo da atividade (ou o projeto com a solução) e depois escolha de novo <i>Atividade: corrigir entregas</i>.</p>`,[{t:'Cancelar',v:null},{t:'Abrir a atividade…',primary:true,v:'open'}]);if(r==='open')$('#bOpenProj').click();return}
+ if(A.pid&&!(await prfOwns(A)))return modal('Atividade de outro professor',`<p>A atividade aberta foi criada por <b>${esc(A.pid)}</b>. Entre com o ID e a senha de quem a criou para corrigir.</p>`,[{t:'Fechar',v:null,primary:true}]);
+ if(A.pid&&A.sig&&!(await prfCheckSig(A)))return modal('Atividade alterada',`<p>A atividade aberta neste projeto não confere com a assinatura: foi modificada fora do editor (por exemplo, é a cópia que veio dentro de uma entrega).</p><p>Abra o seu arquivo original da atividade, ou abra o editor e aplique de novo para assiná-la, e depois corrija.</p>`,[{t:'Fechar',v:null,primary:true}]);
+ if(!A.pid){const ok=await modal('Atividade sem dono',`<p>A atividade aberta foi criada antes do acesso de professor e não está assinada. Assinar agora com o seu ID (${esc(PRF.id)})?</p><p class="muted">As entregas feitas a partir do arquivo antigo aparecem como “sem assinatura”, mas são corrigidas normalmente com os seus critérios.</p>`,[{t:'Cancelar',v:false},{t:'Assinar e corrigir',primary:true,v:true}]);if(!ok)return;await prfStamp(A);S.dirty=true}
+ return o.apply(this,arguments)}}
+const prfSitAtv=async(g,A)=>{const a=g.o&&g.o.activity;if(!a)return{t:'sem atividade',c:'#9a6700'};if(!a.sig)return{t:'sem assinatura',c:'#9a6700'};
+ const same=a.pid&&prfNid(a.pid)===prfNid(A.pid);if(!same)return{t:'de outro professor',c:'#cf222e'};const ok=await prfCheckSig(a);return ok?{t:'original',c:'#1a7f37'}:{t:'alterada pelo aluno',c:'#cf222e'}};
+{const o=actGradeUI;actGradeUI=async function(){const A=S.activity;if(A)for(const g of actGrades){if(g.err)continue;try{g.atv=await prfSitAtv(g,A)}catch(e){g.atv=null}}return o.apply(this,arguments)}}
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1||!n.classList||!n.classList.contains('modal-bg'))continue;
+ if(!/^Correção:/.test((n.querySelector('h3')||{}).textContent||''))continue;const bad=actGrades.filter(g=>g.atv&&g.atv.c==='#cf222e').length;
+ n.querySelectorAll('.agD').forEach(b=>{const g=actGrades[+b.dataset.i];if(!g||!g.atv)return;b.closest('tr').children[0].insertAdjacentHTML('beforeend',`<br><span style="font-size:11px;color:${g.atv.c}" title="Situação do arquivo da atividade dentro da entrega">atividade ${esc(g.atv.t)}</span>`)});
+ const p=n.querySelector('.mb > p.muted');if(p)p.insertAdjacentHTML('afterend',`<p style="margin:4px 0;font-size:12px">Critérios e prazo da sua atividade aberta (${esc(S.activity?S.activity.title||'':'')}).${bad?` <b style="color:#cf222e">${bad} entrega(s) com a atividade alterada ou de outro professor</b>: a nota já usa os seus critérios, mas vale conversar com o aluno.`:''}</p>`)}}).observe(document.body,{childList:true});
+prfMenu();
 
 /* ================= menus ================= */
 srMenu('mosaic','dos','Correção atmosférica simples (DOS)…','DOS1 (complemento Semi-Automatic Classification)',srDosDialog);
