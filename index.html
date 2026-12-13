@@ -6857,7 +6857,9 @@ edRefresh();renderLayers();
    3. Serviços brasileiros a mais na lista de Serviços web                — semanas 2, 10 e 14
    4. Filtragem espacial                                                 — semana 11
    5. Quadro de comparação de classificadores e gama do SVM              — semana 13
-   6. Detecção de mudanças entre duas datas (dNDVI, dNBR) e NBR          — semana 14 */
+   6. Detecção de mudanças entre duas datas (dNDVI, dNBR) e NBR          — semana 14
+   7. Prazo de entrega das atividades
+   8. Roteiros da disciplina (Ajuda › Roteiros da disciplina) */
 {
 const srLast=()=>[...document.querySelectorAll('.modal-bg')].at(-1);
 const srNum=(v,d)=>v===v&&v!=null?fmt(v,d):'—';
@@ -7155,6 +7157,82 @@ async function srChangeDialog(){const Ls=rasters().filter(L=>!L.ras.emb&&L.ras.n
   <p class="muted" style="font-size:12px">${esc(C.fonte)} Nuvens e sombras numa das datas aparecem como falsa mudança: use cenas sem nuvem ou a máscara de nuvens da busca STAC. Para separar as áreas, use Raster › Vetorizar e a Estatística zonal.</p>`,[{t:'Quadro (CSV)',v:'csv'},{t:'Fechar',primary:true,v:null}],m=>{m.querySelector('.modal').style.minWidth='min(560px,94vw)'}).then(a=>{if(a==='csv')download(`${safeName(N.name)}_areas.csv`,new Blob(['﻿classe;area_ha;percentual\r\n'+N.style.classes.map((c,j)=>[c.label,String((cnt[j]*ha).toFixed(4)).replace('.',','),String((tot?cnt[j]/tot*100:0).toFixed(2)).replace('.',',')].join(';')).join('\r\n')+'\r\n'],{type:'text/csv'}))});
  return N}
 SRF.change=srChangeDialog;
+
+/* ================= 7. atividades: prazo de entrega ================= */
+// O professor define o prazo ao criar a atividade; o aluno vê quanto falta; a entrega registra se foi no prazo;
+// a correção em lote mostra a situação de cada entrega e a leva para o CSV de notas.
+const srDt=iso=>{const d=new Date(iso);return isNaN(d)?'':d.toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'})};
+function srFalta(ms){const a=Math.abs(ms),h=a/36e5,txt=h<1?`${Math.max(1,Math.round(a/6e4))} min`:h<48?`${Math.round(h)} h`:`${Math.round(h/24)} dias`;return txt}
+function srSit(sub,due){if(!due||!sub||!sub.at)return null;const late=new Date(sub.at)-new Date(due);return late>0?{ok:false,t:`atrasada (${srFalta(late)})`}:{ok:true,t:'no prazo'}}
+let srDuePend;
+new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.nodeType!==1||!n.classList||!n.classList.contains('modal-bg'))continue;
+ // editor do professor: campo Prazo logo abaixo do nome do professor
+ const aeA=n.querySelector('#aeA');if(aeA&&!n.querySelector('#aeDue')){const A=S.activity||{},v=A.due?new Date(new Date(A.due)-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16):'';
+  aeA.closest('.row').insertAdjacentHTML('afterend',`<div class="row"><label>Prazo de entrega</label><input id="aeDue" type="datetime-local" value="${v}" style="flex:1"><span class="muted" style="font-size:11px">opcional</span></div>`);
+  srDuePend=undefined;n.querySelector('.mf').addEventListener('click',e=>{const b=e.target.closest('button[data-i]');if(!b)return;const t=b.textContent;if(/Aplicar|Salvar arquivo/.test(t)){const x=n.querySelector('#aeDue').value;srDuePend=x?new Date(x).toISOString():null}},true)}
+ // entrega do aluno: mostra o prazo e a situação
+ const acN=n.querySelector('#acN');if(acN&&S.activity&&S.activity.due){const late=new Date()-new Date(S.activity.due);
+  n.querySelector('.mb').insertAdjacentHTML('afterbegin',`<p class="${late>0?'':'clok'}" style="margin-top:0;${late>0?'color:#cf222e':''}">Prazo: <b>${esc(srDt(S.activity.due))}</b> · ${late>0?`encerrado há ${srFalta(late)}: a entrega será registrada como atrasada`:`faltam ${srFalta(-late)}`}.</p>`)}
+ // correção em lote: situação de cada entrega ao lado da data
+ if(/^Correção:/.test((n.querySelector('h3')||{}).textContent||'')&&typeof actGrades!=='undefined')n.querySelectorAll('.agD').forEach(b=>{const g=actGrades[+b.dataset.i];if(!g||!g.sub)return;const due=(S.activity&&S.activity.due)||g.sub.prazo||(g.o&&g.o.activity&&g.o.activity.due),st=srSit(g.sub,due);
+  if(st){const td=b.closest('tr').children[2];td.insertAdjacentHTML('beforeend',`<br><span style="color:${st.ok?'#1a7f37':'#cf222e'};font-weight:600">${st.t}</span>`)}})}}).observe(document.body,{childList:true});
+{const o=actRender;actRender=function(){if(srDuePend!==undefined&&S.activity){if(srDuePend)S.activity.due=srDuePend;else delete S.activity.due;srDuePend=undefined}
+ const r=o.apply(this,arguments),A=S.activity,sec=document.getElementById('actSec');
+ if(A&&A.due&&sec){const late=new Date()-new Date(A.due),sub=S.submission,st=srSit(sub,A.due);
+  sec.querySelector('.clact')?.insertAdjacentHTML('beforebegin',`<div style="font-size:12px;${!sub&&late>0?'color:#cf222e':''}">Prazo: ${esc(srDt(A.due))}${sub?(st?` · <b style="color:${st.ok?'#1a7f37':'#cf222e'}">entregue ${st.t}</b>`:''):late>0?' · encerrado':` · faltam ${srFalta(-late)}`}</div>`)}
+ return r}}
+// a entrega leva o prazo e a situação dentro do arquivo
+{const o=projPack;projPack=function(){const d=o.apply(this,arguments);if(d&&d.submission&&S.activity&&S.activity.due){d.submission={...d.submission,prazo:S.activity.due};const st=srSit(d.submission,S.activity.due);if(st){d.submission.no_prazo=st.ok;S.submission&&(S.submission.prazo=S.activity.due,S.submission.no_prazo=st.ok)}}return d}}
+// CSV de notas com prazo e situação
+{const o=download;download=function(name,blob){if(/_notas\.csv$/.test(name)&&typeof actGrades!=='undefined'&&actGrades.length){const G=actGrades.filter(g=>!g.err),crit=(G.find(g=>g.sc)||{}).sc,q=x=>`"${String(x??'').replace(/"/g,'""')}"`;
+  const hd=['aluno','matricula','turma','entrega','prazo','situacao',...(crit?crit.res.map((c,i)=>'C'+(i+1)):[]),'nota','arquivo'];
+  const rows=G.map(g=>{const due=(S.activity&&S.activity.due)||g.sub.prazo||(g.o&&g.o.activity&&g.o.activity.due),st=srSit(g.sub,due);return[q(g.sub.aluno||''),q(g.sub.matricula||''),q(g.sub.turma||''),q(g.sub.at?new Date(g.sub.at).toLocaleString('pt-BR'):''),q(due?srDt(due):''),q(st?st.t:''),...g.sc.res.map(x=>x.ok?mgN(x.pts,1):'0'),mgN(g.sc.nota,1),q(g.f)].join(';')});
+  blob=new Blob(['\ufeff'+hd.join(';')+'\r\n'+rows.join('\r\n')+'\r\n'],{type:'text/csv'})}
+ return o.call(this,name,blob)}}
+
+/* ================= 8. roteiros da disciplina ================= */
+// Passo a passo das práticas de cada semana ao lado do mapa, com atalho para a ferramenta de cada passo.
+// A configuração institucional (cartolab.config.json) pode trocar os roteiros: chave "roteiros", no mesmo formato.
+const ROT_PADRAO={titulo:'Sensoriamento Remoto e SIG — Agronomia',semanas:[
+ {s:1,t:'Atividade CAR — Etapa A: conhecendo o imóvel',p:[['Abrir o projeto-base ou o limite do imóvel','#bOpen'],['Acrescentar uma imagem de fundo: cena Sentinel-2 recente','#bStac'],['Conferir o SRC das camadas e anotar o datum (SIRGAS 2000) e a projeção','#mSrc'],['Medir área e perímetro do imóvel','#mMeasA'],['Comparar com a área declarada no CAR e anotar a diferença']]},
+ {s:2,t:'Atividade CAR — Etapa B: o CAR sobre a imagem',p:[['Abrir as camadas de APP, Reserva Legal, vegetação nativa e hidrografia','#bOpen'],['Dar a cada camada uma simbologia adequada (Propriedades › Simbologia)'],['Comparar as camadas declaradas com a imagem'],['Gerar as faixas de APP a partir da hidrografia','vec:cflo'],['Montar o quadro de áreas e conferir o percentual de Reserva Legal (art. 12)']]},
+ {s:3,t:'Atividade CAR — Etapa C: a planta',p:[['Ver o nível de processamento da cena (Propriedades › Informações)'],['Abrir o editor de layout','tab:lay'],['Incluir título, mapa, localização, legenda, escalas, norte, grade, SRC, quadro de áreas, fonte e autoria'],['Escolher escala e folha (A4 ou A3) e justificar'],['Verificar o mapa e corrigir as pendências','#bCheck2'],['Exportar em PDF','#bPDF'],['Entregar pela atividade do CartoLab']]},
+ {s:4,t:'Comportamento espectral',p:[['Carregar uma cena Sentinel-2 da área','#bStac'],['Abrir o perfil espectral','ras:spec'],['Marcar e nomear um ponto de soja, um de solo exposto e um de água'],['Comparar com o experimento da câmera e exportar o CSV']]},
+ {s:6,t:'Imagem digital e busca de cenas',p:[['Buscar cenas via STAC e ler os metadados (data, nuvens, nível)','#bStac'],['Ver o histograma e testar os realces (Propriedades › Simbologia)'],['Comparar cor natural e falsa cor','ras:compose'],['Fazer a Atividade CartoLab 1']]},
+ {s:7,t:'Escalas e sistemas de referência',p:[['Conferir o SRC do projeto (barra de status)','#mSrc'],['Medir distâncias e áreas','#mMeasD'],['Reprojetar e comparar áreas em fusos UTM diferentes']]},
+ {s:8,t:'Plano de amostragem',p:[['Pontos aleatórios dentro da área','vec:rndpoly'],['Ou uma grade regular','vec:grid'],['Preparar o mapa offline para o campo','#bCampo']]},
+ {s:9,t:'Aula de campo',p:[['Abrir a coleta de campo (GPS)','#bCampo'],['Registrar cada ponto com a classe observada e a foto'],['Enviar a coleta (.zip ou .cartolab)']]},
+ {s:10,t:'Projeto SIG da equipe',p:[['Abrir o limite da área e os pontos de campo','#bOpen'],['Juntar a coleta da equipe','#bMergeProj'],['Acrescentar a imagem e serviços web','#bWeb'],['Fazer a Atividade CartoLab 2']]},
+ {s:11,t:'Pré-processamento, realce e filtros',p:[['Recortar a imagem pela área','ras:clip'],['Montar composições falsa cor','ras:compose'],['Aplicar média, mediana e Sobel e comparar','ras:filt'],['Correção atmosférica simples, se a cena for de nível 1','ras:dos'],['Fazer a Atividade CartoLab 3']]},
+ {s:12,t:'Interpretação e índices',p:[['Calcular NDVI e SAVI','ras:index'],['Fatiar o NDVI em classes','ras:slice'],['Montar a chave de interpretação com o perfil espectral','ras:spec']]},
+ {s:13,t:'Classificação e exatidão',p:[['Abrir a classificação supervisionada','ras:cls'],['Coletar amostras (quadrados de um clique)'],['Classificar com Random Forest, SVM e MaxVer e comparar no quadro'],['Validar com os pontos de campo da semana 9 (passo 4)'],['Ligar o modo QGIS','#mQgisMode'],['Fazer a Atividade CartoLab 4']]},
+ {s:14,t:'Séries temporais, mudanças e queimadas',p:[['Montar a série temporal da safra','ras:ts'],['Ver o perfil temporal de pontos','ras:tsprof'],['Detectar mudanças ou queimadas (dNBR, dNDVI)','ras:chg']]},
+ {s:15,t:'Terreno, hidrologia, APP e Reserva Legal',p:[['Baixar ou abrir o MDE e analisar o terreno','ras:ter'],['Delimitar as microbacias','ras:hyd'],['APP e Reserva Legal','vec:cflo'],['Retomar a planta do CAR da semana 3','tab:lay'],['Fazer a Atividade CartoLab 5']]},
+ {s:16,t:'AHP, álgebra de mapas e interpolação',p:[['Análise multicritério (AHP)','ras:ahp'],['Calculadora raster','ras:calc'],['Interpolar os dados de solo (IDW)','ras:interp']]},
+ {s:17,t:'Cartografia temática e comunicação',p:[['Montar os mapas no layout','tab:lay'],['Verificar o mapa','#bCheck2'],['Gerar o mapa web interativo','#bWebMap'],['Exportar o projeto para o QGIS','#bQgz']]}]};
+const ROT_KEY='cartolab-teste.roteiros';
+const rotState=()=>{try{return JSON.parse(localStorage.getItem(ROT_KEY)||'{}')}catch(e){return{}}},rotSave=o=>{try{localStorage.setItem(ROT_KEY,JSON.stringify(o))}catch(e){}};
+const rotData=()=>(typeof INST!=='undefined'&&INST&&INST.roteiros&&Array.isArray(INST.roteiros.semanas))?INST.roteiros:ROT_PADRAO;
+function rotGo(a){if(!a)return;document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));
+ if(a.startsWith('#')){const el=document.querySelector(a);if(el)el.click();return}const[k,v]=a.split(':');
+ if(k==='tab')return $(v==='lay'?'#tabLay':'#tabMap').click();const el=document.querySelector(`header [data-${k}="${v}"]`);if(el)el.click()}
+function rotRender(){let sec=document.getElementById('rotSec');const st=rotState();if(!st.open){if(sec)sec.remove();return}
+ const D=rotData(),W=D.semanas,cur=W.find(w=>w.s===st.w)||W[0];
+ if(!sec){sec=document.createElement('div');sec.className='sec';sec.id='rotSec';const left=document.getElementById('left'),act=document.getElementById('actSec');left.insertBefore(sec,act?act.nextSibling:left.firstElementChild)}
+ const done=(st.d||{})[cur.s]||[],k=cur.p.filter((_,i)=>done[i]).length;
+ sec.innerHTML=`<h4 style="display:flex;align-items:center;gap:6px"><span style="flex:1">Roteiro da semana</span><button class="sm" data-rot="x" title="Fechar o roteiro" aria-label="Fechar o roteiro">✕</button></h4>
+  <select data-rot="w" style="width:100%" aria-label="Semana">${W.map(w=>`<option value="${w.s}" ${w===cur?'selected':''}>Semana ${w.s} — ${esc(w.t)}</option>`).join('')}</select>
+  <div class="muted" style="font-size:12px;margin:4px 0">${k} de ${cur.p.length} passos</div>
+  <ol style="margin:0;padding-left:0;list-style:none;font-size:13px">${cur.p.map(([t,a],i)=>`<li style="display:flex;gap:6px;align-items:flex-start;padding:3px 0"><input type="checkbox" data-rot="c" data-i="${i}" ${done[i]?'checked':''} aria-label="Passo ${i+1} feito" style="margin-top:3px"><span style="flex:1${done[i]?';color:#57606a;text-decoration:line-through':''}">${i+1}. ${esc(t)}</span>${a?`<button class="sm" data-rot="go" data-a="${esc(a)}" title="Abrir a ferramenta">Abrir</button>`:''}</li>`).join('')}</ol>
+  <div class="muted" style="font-size:11px;margin-top:4px">${esc(D.titulo||'')}</div>`}
+document.addEventListener('click',e=>{const b=e.target.closest('#rotSec [data-rot]');if(!b)return;const st=rotState();
+ if(b.dataset.rot==='x'){st.open=false;rotSave(st);rotRender()}else if(b.dataset.rot==='go')rotGo(b.dataset.a)});
+document.addEventListener('change',e=>{const b=e.target.closest('#rotSec [data-rot]');if(!b)return;const st=rotState();
+ if(b.dataset.rot==='w'){st.w=+b.value}else if(b.dataset.rot==='c'){const w=st.w||rotData().semanas[0].s;st.d=st.d||{};st.d[w]=st.d[w]||[];st.d[w][+b.dataset.i]=b.checked}rotSave(st);rotRender()});
+function rotOpen(){const st=rotState();st.open=true;rotSave(st);if(innerWidth<900&&!document.body.classList.contains('side')&&$('#bSide'))$('#bSide').click();rotRender();document.getElementById('rotSec')?.scrollIntoView({block:'nearest'})}
+SRF.roteiros=rotOpen;
+{const h=$('#bHelp');if(h){const b=document.createElement('button');b.id='mRot';b.textContent='Roteiros da disciplina';h.after(b);b.onclick=()=>{document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));rotOpen()}}}
+rotRender();
 
 /* ================= menus ================= */
 srMenu('mosaic','dos','Correção atmosférica simples (DOS)…','DOS1 (complemento Semi-Automatic Classification)',srDosDialog);
