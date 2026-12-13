@@ -7,7 +7,9 @@
    5. Quadro de comparação de classificadores e gama do SVM              — semana 13
    6. Detecção de mudanças entre duas datas (dNDVI, dNBR) e NBR          — semana 14
    7. Prazo de entrega das atividades
-   8. Roteiros da disciplina (Ajuda › Roteiros da disciplina) */
+   8. Roteiros da disciplina (Ajuda › Roteiros da disciplina)
+   9. Temperatura de superfície do Landsat                               — semanas 2 e 16
+  10. Radar Sentinel-1 (Planetary Computer) na busca STAC                — semanas 2 e 14 */
 {
 const srLast=()=>[...document.querySelectorAll('.modal-bg')].at(-1);
 const srNum=(v,d)=>v===v&&v!=null?fmt(v,d):'—';
@@ -382,9 +384,51 @@ SRF.roteiros=rotOpen;
 {const h=$('#bHelp');if(h){const b=document.createElement('button');b.id='mRot';b.textContent='Roteiros da disciplina';h.after(b);b.onclick=()=>{document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));rotOpen()}}}
 rotRender();
 
+/* ================= 9. temperatura de superfície do Landsat (semanas 2 e 16) ================= */
+// Landsat Coleção 2 nível 2, banda ST_B10 (lwir11): K = ND × 0,00341802 + 149,0; °C = K − 273,15.
+// Pelo STAC o fator já vem aplicado (valores em kelvin); de arquivo, a banda vem em números digitais.
+const srIsTerm=n=>/lwir|st_b10|\bb10\b|therm|termal|térmica|^st$/i.test(String(n));
+async function srLstDialog(){if(!needRaster())return;
+ const opts=[];for(const L of rasters())L.ras.names.forEach((n,b)=>opts.push({L,b,n,t:srIsTerm(n)||srIsTerm(L.name)&&L.ras.names.length===1}));
+ const def=opts.find(o=>o.t)||opts[0];
+ const v=await modal('Temperatura de superfície (Landsat)',`<p style="margin-top:0">Converte a banda térmica do Landsat 8 ou 9 (Coleção 2, nível 2: banda <b>ST_B10</b>, ou <b>LWIR11</b> pelo STAC) em temperatura da superfície, em graus Celsius.</p>
+  <div class="row"><label>Banda térmica</label><select id="lsB" style="flex:1">${opts.map(o=>`<option value="${o.L.id}:${o.b}" ${o===def?'selected':''}>${esc(o.L.name)}${o.L.ras.names.length>1?' — '+esc(o.n):''}</option>`).join('')}</select></div>
+  <div class="row"><label>Valores da banda</label><select id="lsU" style="flex:1"><option value="auto">detectar</option><option value="dn">números digitais (arquivo ST_B10)</option><option value="k">kelvin (cena do STAC)</option></select></div><p id="lsI" class="muted" style="font-size:12px"></p>
+  <p class="muted" style="font-size:12px">É a temperatura da superfície (telhado, asfalto, solo, dossel), não a do ar. Nuvens aparecem muito frias: use cenas sem nuvem. Serve para comparar áreas da mesma cena, como ilhas de calor na cidade ou o solo exposto contra a lavoura.</p>`,
+  [{t:'Cancelar',v:null},{t:'Converter',primary:true,v:m=>({...bandOf(m.querySelector('#lsB').value),u:m.querySelector('#lsU').value})}],m=>{m.querySelector('.modal').style.maxWidth='600px';
+   const up=()=>{const x=bandOf(m.querySelector('#lsB').value),st=rasStats(x.L,x.b),u=st.mean>1000?'dn':st.mean>150&&st.mean<400?'k':st.mean>-60&&st.mean<90?'c':'?';
+    m.querySelector('#lsI').textContent=`Média da banda: ${fmt(st.mean,1)} → ${u==='dn'?'parecem números digitais do produto de nível 2.':u==='k'?'parecem valores em kelvin.':u==='c'?'parecem já estar em °C: confira antes de converter.':'não parecem temperatura: confira a banda.'}`};m.querySelector('#lsB').onchange=up;up()});
+ if(!v||!v.L)return;const st=rasStats(v.L,v.b),u=v.u==='auto'?(st.mean>1000?'dn':st.mean>150&&st.mean<400?'k':null):v.u;
+ if(!u)return toast('Os valores não parecem de uma banda térmica (nem números digitais, nem kelvin). Escolha a unidade à mão.',7000);
+ const A=v.L.ras.bands[v.b],out=new Float32Array(A.length),z=!!v.L.style.zeroNA;
+ for(let i=0;i<A.length;i++){const x=A[i];if(x!==x||(u==='dn'&&x===0)||(z&&x===0)){out[i]=NaN;continue}const K=u==='dn'?x*0.00341802+149.0:x;out[i]=K>150&&K<400?K-273.15:NaN}
+ const N=addRasterLayer(`Temperatura de superfície (°C) — ${v.L.name}`,{...gridOf(v.L),bands:[out]},['TST (°C)'],v.L.srcCrs,{});N.style.mode='gray';N.style.band=0;N.style.ramp='Térmica';N.style.stretch='p2';
+ hist('lst',{L:v.L.name,banda:v.L.ras.names[v.b],unidade:u,out:N.name});S.styleVer++;renderLayers();renderStyle();redraw();invalidateLayout();
+ const s2=rasStats(N,0);toast(`Temperatura de superfície: mínima ${fmt(s2.min,1)} °C, média ${fmt(s2.mean,1)} °C, máxima ${fmt(s2.max,1)} °C. Use o Identificar ou a Estatística zonal para comparar áreas.`,8000);return N}
+SRF.lst=srLstDialog;
+
+/* ================= 10. radar Sentinel-1 pelo STAC (semanas 2 e 14) ================= */
+// Coleção sentinel-1-rtc do Planetary Computer: retroespalhamento (gama zero) já corrigido do relevo.
+// A busca não filtra nuvens (o radar atravessa nuvens); ao carregar, VV e VH passam para decibéis
+// e uma composição VV, VH, VV − VH é montada para a visualização.
+if(STAC_CATS.pc&&!STAC_CATS.pc.pref.includes('sentinel-1-rtc'))STAC_CATS.pc.pref.push('sentinel-1-rtc');
+{const o=stacSearch;stacSearch=function(cat,col,bbg,d0,d1,cloud,max){if(/sentinel-1/i.test(col))cloud=100;return o.call(this,cat,col,bbg,d0,d1,cloud,max)}}
+function srS1Post(L){const R=L.ras,iv=R.names.findIndex(n=>/^vv$/i.test(n)),ih=R.names.findIndex(n=>/^vh$/i.test(n));if(iv<0&&ih<0)return false;
+ const dB=A=>{for(let i=0;i<A.length;i++){const x=A[i];A[i]=x>0?10*Math.log10(x):NaN}};
+ if(iv>=0){dB(R.bands[iv]);R.names[iv]='VV (dB)'}if(ih>=0){dB(R.bands[ih]);R.names[ih]='VH (dB)'}
+ if(iv>=0&&ih>=0){const a=R.bands[iv],b=R.bands[ih],d=new Float32Array(a.length);for(let i=0;i<a.length;i++)d[i]=a[i]-b[i];R.bands.push(d);R.names.push('VV − VH (dB)');L.style.mode='rgb';L.style.rgb=[iv,ih,R.bands.length-1];L.style.stretch='p2'}
+ else{L.style.mode='gray';L.style.band=iv>=0?iv:ih;L.style.stretch='p2'}
+ R.ver=rasNew();L._st=null;S.styleVer++;renderStyle();redraw();return true}
+SRF.s1=srS1Post;
+{const o=stacLoad;stacLoad=async function(cat,it){const r=await o.apply(this,arguments);
+ try{if(r&&r.L&&/sentinel-1/i.test(it.collection)&&srS1Post(r.L))setTimeout(()=>{const s=document.querySelector('#stS');if(s)s.insertAdjacentHTML('beforeend',`<div class="srLvl" style="background:#ddf4ff;color:#0969da;border:1px solid #0969da44;border-radius:6px;padding:4px 8px;margin:4px 0;font-size:12px">◉ Radar: VV e VH convertidos para decibéis. Na composição, vermelho = VV, verde = VH, azul = VV − VH. Água lisa fica escura; vegetação densa reflete mais em VH; áreas urbanas ficam claras. As nuvens não aparecem.</div>`)},0);
+  if(r&&r.L&&r.L.ras.names.some(n=>/lwir/i.test(n)))setTimeout(()=>{const s=document.querySelector('#stS');if(s)s.insertAdjacentHTML('beforeend',`<div class="srLvl" style="background:#fff1e5;color:#bc4c00;border:1px solid #bc4c0044;border-radius:6px;padding:4px 8px;margin:4px 0;font-size:12px">🌡 A banda térmica (LWIR11) está em kelvin. Use Raster › Temperatura de superfície para ter °C.</div>`)},0)}catch(e){console.warn(e)}
+ return r}}
+
 /* ================= menus ================= */
 srMenu('mosaic','dos','Correção atmosférica simples (DOS)…','DOS1 (complemento Semi-Automatic Classification)',srDosDialog);
 srMenu('compose','filt','Filtragem espacial (média, mediana, bordas)…','r.neighbors, r.mfilter (GRASS); filtros do SAGA',srFilterDialog);
 srMenu('tsprof','chg','Detecção de mudanças entre duas datas (dNDVI, dNBR)…','Raster calculator (dNBR); plugin Semi-Automatic Classification',srChangeDialog);
+srMenu('dos','lst','Temperatura de superfície (Landsat)…','Calculadora raster (ST_B10 × 0,00341802 + 149 − 273,15)',srLstDialog);
 srMenu('index','spec','Perfil espectral de pixels…','Perfil espectral (complementos Value Tool, Profile Tool)',()=>srSpecOpen(null));
 }

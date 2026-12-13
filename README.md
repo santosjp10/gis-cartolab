@@ -1,4 +1,4 @@
-# CartoLab — versão de teste 3.5 (ponte para o QGIS e ferramentas da disciplina)
+# CartoLab — versão de teste 3.6 (ponte para o QGIS e ferramentas da disciplina)
 
 > Esta é uma **versão de teste**, separada da versão estável (https://santosjp10.github.io/cartolab/).
 > Ela guarda projetos, salvamento automático e cópia offline **separados** da versão estável:
@@ -44,7 +44,7 @@ Também: ao abrir um painel de ferramenta sobre o mapa (Classificação, Terreno
 
 **Correção:** cancelar com Esc a edição de uma célula da tabela gerava um erro interno (presente na 3.0.14).
 
-## Ferramentas de sensoriamento remoto (3.4 e 3.5)
+## Ferramentas de sensoriamento remoto e da disciplina (3.4 a 3.6)
 
 Pedidas pelo plano da disciplina Sensoriamento Remoto e SIG (2027/01), na ordem das semanas em que são usadas.
 
@@ -61,6 +61,14 @@ Pedidas pelo plano da disciplina Sensoriamento Remoto e SIG (2027/01), na ordem 
 **14. Classificação: quadro de comparação e gama do SVM** (semana 13). Cada classificação supervisionada entra num quadro com método, parâmetros, exatidão, Kappa e Kappa nos pontos de validação; a melhor rodada fica destacada; exporta CSV. No SVM, o gama (γ) do núcleo RBF pode ser ajustado; vazio usa o padrão 1 ÷ número de bandas.
 
 **15. Raster › Detecção de mudanças entre duas datas** (semana 14). dNBR (queimadas, com as classes de severidade do USGS) ou dNDVI (perda e ganho de vegetação): escolhe as bandas de cada data, calcula antes − depois, classifica e dá a área de cada classe em hectares (CSV). O NBR entrou também na calculadora de índices.
+
+**16. Atividades: prazo de entrega.** Ao criar a atividade, o professor pode definir o prazo. O aluno vê no painel da atividade quanto falta e, ao entregar, se a entrega será registrada como atrasada. O arquivo de entrega leva o prazo e a situação. Na correção em lote, cada entrega mostra *no prazo* ou *atrasada (tempo)*, e o CSV de notas ganha as colunas prazo e situação.
+
+**17. Ajuda › Roteiros da disciplina.** Painel ao lado do mapa com o passo a passo das práticas de cada semana do plano (Atividade CAR, Atividades CartoLab 1 a 5, campo, classificação, mudanças…), com caixa para marcar o passo feito e um botão *Abrir* que leva à ferramenta. O progresso fica guardado no navegador. A configuração institucional (`cartolab.config.json`) pode trocar os roteiros pela chave `roteiros` (`{"titulo": "...", "semanas": [{"s": 1, "t": "...", "p": [["passo", "ação"], ...]}]}`; ação: `#idDoBotao`, `ras:chave`, `vec:chave` ou `tab:lay`).
+
+**18. Raster › Temperatura de superfície (Landsat)** (semanas 2 e 16). Converte a banda térmica do Landsat 8/9 Coleção 2 nível 2 em °C: ST_B10 de arquivo (números digitais × 0,00341802 + 149 − 273,15) ou LWIR11 do STAC (já em kelvin). Detecta a unidade pela média da banda.
+
+**19. Radar Sentinel-1 na busca STAC** (semanas 2 e 14). A coleção `sentinel-1-rtc` do Planetary Computer entra na lista; a busca não filtra nuvens; ao carregar, VV e VH passam para decibéis e a camada abre como composição VV, VH, VV − VH.
 
 Todas as ferramentas novas aparecem na Caixa de ferramentas, com o nome equivalente no QGIS.
 
