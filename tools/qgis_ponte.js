@@ -137,6 +137,7 @@ function pdInfoHTML(L){
  rows.push(['SRC de origem',esc(L.srcCrs||'—')],['SRC do projeto',esc(crsName(S.crs))+(crsEPSG(S.crs)?` (EPSG:${crsEPSG(S.crs)})`:'')]);
  if(bb&&bb.every(Number.isFinite))rows.push(['Extensão (projeto)',`x: ${f2(bb[0])} a ${f2(bb[2])}<br>y: ${f2(bb[1])} a ${f2(bb[3])}`]);
  if(!r)rows.push(['Em edição',ED.l===L.id?'sim':'não']);
+ if(r&&window.SRF&&SRF.levelOf){const lv=SRF.levelOf(L);if(lv)rows.push(['Nível de processamento',esc(lv.t)])}
  return `<table class="pdT"><tbody>${rows.map(([a,b])=>`<tr><th>${a}</th><td>${b}</td></tr>`).join('')}</tbody></table><p class="muted">No QGIS: Propriedades da camada › Informações.</p>`}
 function pdSrcHTML(L){
  return `<div class="row"><label>Nome da camada</label><input type="text" id="pdName" value="${esc(L.name)}" style="flex:1"></div>
@@ -259,7 +260,7 @@ function tbIndex(){const out=[];
   const first=document.querySelector(`header .mdrop [${attr}]`);if(!first)continue;const drop=first.closest('.mdrop');let grp=null;
   drop.querySelectorAll(`.mh,[${attr}]`).forEach(n=>{if(n.classList.contains('mh')){grp=n.textContent.trim();return}
    const k=n.getAttribute(attr),lb=[...n.childNodes].filter(c=>!(c.tagName==='KBD')).map(c=>c.textContent).join('').replace(/…$/,'').trim();
-   const q=(QGN[attr.slice(5)]||{})[k]||'';
+   const q=(QGN[attr.slice(5)]||{})[k]||n.dataset.qgis||'';
    out.push({id:attr+':'+k,btn:n,label:lb,group:grp?`${menuName} › ${grp}`:menuName,qgis:q,key:tbNorm(lb+' '+q+' '+menuName+' '+(grp||''))})})}
  return out}
 const TB={el:null,idx:null,q:''};
