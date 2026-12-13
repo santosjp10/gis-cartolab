@@ -6849,7 +6849,8 @@ edRefresh();renderLayers();
 /* CartoLab (versão de teste) — ferramentas de sensoriamento remoto pedidas pelo plano da disciplina 2027/01.
    Este arquivo é a cópia legível do bloco <script id="srFerramentas"> de index.html; tools/montar.py o insere lá.
    1. Nível de processamento das cenas e subtração do pixel escuro (DOS)   — semana 3
-   2. Perfil espectral do pixel                                          — semanas 4, 12 e 13 */
+   2. Perfil espectral do pixel                                          — semanas 4, 12 e 13
+   3. Serviços brasileiros a mais na lista de Serviços web                — semanas 2, 10 e 14 */
 {
 const srLast=()=>[...document.querySelectorAll('.modal-bg')].at(-1);
 const srNum=(v,d)=>v===v&&v!=null?fmt(v,d):'—';
@@ -7002,6 +7003,11 @@ SRF.spec=srSpecOpen;
   h+=`<p style="margin:4px 0"><button class="sm" data-spx="${L.id}" data-x="${X}" data-y="${Y}">📈 Perfil espectral${S.layers.filter(l=>l.gtype==='raster'&&l.visible).length>1?' — '+esc(L.name):''}</button></p>`}
  return h}}
 $('#idPop').addEventListener('click',e=>{const b=e.target.closest('[data-spx]');if(!b)return;$('#idPop').style.display='none';srSpecOpen(layerById(b.dataset.spx),[+b.dataset.x,+b.dataset.y])});
+
+/* ================= serviços brasileiros (Arquivo › Serviços web) ================= */
+// Endereços tirados dos catálogos de metadados oficiais. O acesso direto do navegador depende de o servidor liberar o CORS.
+for(const p of[['https://cnuc-mapserv.mma.gov.br/cgi-bin/mapserv','MMA — Cadastro Nacional de Unidades de Conservação (CNUC)'],
+ ['https://www.snirh.gov.br/arcgis/services/SPR/Massa_dagua/MapServer/WMSServer','ANA — Massas d’água (SNIRH)']])if(!OGC_PRESETS.some(q=>q[0]===p[0]))OGC_PRESETS.push(p);
 
 /* ================= menus ================= */
 srMenu('mosaic','dos','Correção atmosférica simples (DOS)…','DOS1 (complemento Semi-Automatic Classification)',srDosDialog);
