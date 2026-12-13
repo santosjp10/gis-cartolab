@@ -1,4 +1,4 @@
-# CartoLab — versão de teste 3.3 (ponte para o QGIS)
+# CartoLab — versão de teste 3.5 (ponte para o QGIS e ferramentas da disciplina)
 
 > Esta é uma **versão de teste**, separada da versão estável (https://santosjp10.github.io/cartolab/).
 > Ela guarda projetos, salvamento automático e cópia offline **separados** da versão estável:
@@ -44,7 +44,27 @@ Também: ao abrir um painel de ferramenta sobre o mapa (Classificação, Terreno
 
 **Correção:** cancelar com Esc a edição de uma célula da tabela gerava um erro interno (presente na 3.0.14).
 
-O código novo está no fim do `index.html`, no bloco `<script id="qgisPonte">` (cópia legível em `tools/qgis_ponte.js`).
+## Ferramentas de sensoriamento remoto (3.4 e 3.5)
+
+Pedidas pelo plano da disciplina Sensoriamento Remoto e SIG (2027/01), na ordem das semanas em que são usadas.
+
+**9. Nível de processamento das cenas** (semana 3). Na busca STAC, abaixo da coleção, aparece se ela é de nível 2 (reflectância de superfície, já corrigida), de nível 1 (topo da atmosfera, sem correção), radar ou cubo de dados. Ao carregar a cena, o aviso se repete e o nível fica nas Propriedades da camada › Informações. Para arquivos, o nível é reconhecido pelo nome (ex.: `MSIL1C`, `MSIL2A`, `L1TP`, `L2SP`).
+
+**10. Raster › Correção atmosférica simples (DOS)** (semana 3). Subtração do pixel escuro (Chavez, 1988): em cada banda, desconta o valor dos 0,01 %, 0,1 % ou 1 % pixels mais escuros, ou o mínimo; opção DOS1 (1 % de reflectância no objeto escuro). Cria uma camada nova e mostra, num gráfico por comprimento de onda, quanto foi descontado de cada banda, para ligar ao espalhamento de Rayleigh. Avisa quando a imagem já é de nível 2.
+
+**11. Perfil espectral do pixel** (semanas 4, 12 e 13). Raster › Perfil espectral de pixels, ou o botão *Perfil espectral* no Identificar. Gráfico do valor de cada banda pelo comprimento de onda, com as faixas do visível, do NIR e do SWIR e as bandas de absorção do vapor d’água; até 8 pontos com nome (soja, solo, água…); exporta CSV. O comprimento de onda é reconhecido nos nomes das bandas do STAC (BLUE, NIR, SWIR16…) e nos nomes B02…B12 (Sentinel-2) ou B1…B7 (Landsat).
+
+**12. Serviços web brasileiros.** Na lista de Serviços web entram o CNUC do MMA (unidades de conservação) e as massas d’água da ANA, além de IBGE, Embrapa, INPE e CAR, que já estavam. O acesso pelo navegador depende de o servidor liberar o CORS: teste cada um antes da aula.
+
+**13. Raster › Filtragem espacial** (semana 11). Média, gaussiano, mediana, moda (maioria, para limpar a classificação), passa-alta, Laplaciano, Sobel e núcleo personalizado, em janelas de 3 × 3, 5 × 5 ou 7 × 7. A janela mostra a matriz de pesos e uma prévia lado a lado (original e filtrada) do centro da vista. Filtra uma banda ou todas.
+
+**14. Classificação: quadro de comparação e gama do SVM** (semana 13). Cada classificação supervisionada entra num quadro com método, parâmetros, exatidão, Kappa e Kappa nos pontos de validação; a melhor rodada fica destacada; exporta CSV. No SVM, o gama (γ) do núcleo RBF pode ser ajustado; vazio usa o padrão 1 ÷ número de bandas.
+
+**15. Raster › Detecção de mudanças entre duas datas** (semana 14). dNBR (queimadas, com as classes de severidade do USGS) ou dNDVI (perda e ganho de vegetação): escolhe as bandas de cada data, calcula antes − depois, classifica e dá a área de cada classe em hectares (CSV). O NBR entrou também na calculadora de índices.
+
+Todas as ferramentas novas aparecem na Caixa de ferramentas, com o nome equivalente no QGIS.
+
+O código novo está no fim do `index.html`, nos blocos `<script id="qgisPonte">` e `<script id="srFerramentas">` (cópias legíveis em `tools/qgis_ponte.js` e `tools/sr_ferramentas.js`). Depois de editar uma cópia legível, rode `python3 tools/montar.py` para atualizar o `index.html`.
 
 ---
 

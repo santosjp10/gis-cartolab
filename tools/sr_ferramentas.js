@@ -4,7 +4,8 @@
    2. Perfil espectral do pixel                                          — semanas 4, 12 e 13
    3. Serviços brasileiros a mais na lista de Serviços web                — semanas 2, 10 e 14
    4. Filtragem espacial                                                 — semana 11
-   5. Quadro de comparação de classificadores e gama do SVM              — semana 13 */
+   5. Quadro de comparação de classificadores e gama do SVM              — semana 13
+   6. Detecção de mudanças entre duas datas (dNDVI, dNBR) e NBR          — semana 14 */
 {
 const srLast=()=>[...document.querySelectorAll('.modal-bg')].at(-1);
 const srNum=(v,d)=>v===v&&v!=null?fmt(v,d):'—';
@@ -256,8 +257,56 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-srcmp]');i
  const n=v=>v==null?'':String(Math.round(v*1e4)/1e4).replace('.',',');
  download('comparacao_classificadores.csv',new Blob(['﻿rodada;classificador;unidade;parametros;treino;validacao;oob;exatidao_global;kappa;exatidao_pontos;kappa_pontos;n_pontos;tempo_s\r\n'+CMP.map(x=>[x.n,x.m,x.unit,x.par,x.nt,x.nv,n(x.oob),n(x.oa),n(x.k),n(x.oaP),n(x.kP),x.np||'',n(x.ms/1000)].join(';')).join('\r\n')+'\r\n'],{type:'text/csv'}))});
 
+/* ================= 6. detecção de mudanças entre duas datas e NBR (semana 14) ================= */
+// NBR na calculadora de índices (antes do item “Fórmula livre”)
+{const livre=IDX.LIVRE;delete IDX.LIVRE;IDX.NBR={f:'(NIR − SWIR2) / (NIR + SWIR2) — Razão Normalizada de Queimada (Key e Benson, 2006)',r:['NIR','SWIR2'],fn:(n,w)=>(n-w)/(n+w),ramp:'NDVI (vermelho–verde)'};IDX.LIVRE=livre}
+{const o=guessBand;guessBand=function(role){if(role==='SWIR2'){for(const L of rasters()){const c=srCols(L).find(c=>c.wl>=2000&&c.wl<=2400);if(c)return L.id+':'+c.b;
+  for(let b=0;b<L.ras.names.length;b++)if(/swir ?2|swir22|\bb12\b/i.test(L.ras.names[b]))return L.id+':'+b}return null}return o.apply(this,arguments)}}
+// classes de severidade do dNBR (USGS/FIREMON, Key e Benson, 2006) e limiares sugeridos para o dNDVI
+const DNBR_CL=[[-2,-0.25,'Rebrota alta (< −0,25)','#1a9850'],[-0.25,-0.1,'Rebrota baixa (−0,25 a −0,10)','#91cf60'],[-0.1,0.1,'Não queimado (−0,10 a 0,10)','#e0e0e0'],[0.1,0.27,'Severidade baixa (0,10 a 0,27)','#fee08b'],[0.27,0.44,'Severidade moderada-baixa (0,27 a 0,44)','#fdae61'],[0.44,0.66,'Severidade moderada-alta (0,44 a 0,66)','#f46d43'],[0.66,2.0001,'Severidade alta (> 0,66)','#a50026']];
+const DNDVI_CL=[[-2,-0.2,'Ganho forte de vegetação (< −0,20)','#1a9850'],[-0.2,-0.05,'Ganho de vegetação (−0,20 a −0,05)','#a6d96a'],[-0.05,0.05,'Sem mudança (−0,05 a 0,05)','#e0e0e0'],[0.05,0.2,'Perda de vegetação (0,05 a 0,20)','#fdae61'],[0.2,2.0001,'Perda forte de vegetação (> 0,20)','#d7191c']];
+const SR_CHG={dnbr:{n:'dNBR — queimadas',ix:'NBR',r2:'SWIR2',cl:DNBR_CL,fonte:'Classes de severidade do USGS (Key e Benson, 2006). Ajuste os limiares ao seu caso com dados de campo.'},
+ dndvi:{n:'dNDVI — perda ou ganho de vegetação',ix:'NDVI',r2:'Vermelho',cl:DNDVI_CL,fonte:'Limiares sugeridos para a aula, sem norma oficial: ajuste ao caso olhando as duas imagens.'}};
+{const o=rasClassify;rasClassify=function(L,s){s=s||L.style;const t=s.method==='dnbr'?DNBR_CL:s.method==='dndvi'?DNDVI_CL:null;if(!t)return o.apply(this,arguments);s.classes=t.map(([min,max,label,color])=>({min,max,label,color}));return s.classes}}
+function srBandFor(L,role){const cs=srCols(L),rng={NIR:[780,880],Vermelho:[620,700],SWIR2:[2000,2400]}[role];
+ if(cs.length&&cs.every(c=>c.wl)){const hit=cs.filter(c=>c.wl>=rng[0]&&c.wl<=rng[1]);if(hit.length)return(hit.find(c=>c.wl===842)||hit[0]).b}
+ const re={NIR:/nir|infra|\biv\b/i,Vermelho:/red|verm/i,SWIR2:/swir ?2|swir22|\bb12\b/i}[role];const i=L.ras.names.findIndex(n=>re.test(n));return i>=0?i:null}
+async function srChangeDialog(){const Ls=rasters().filter(L=>!L.ras.emb&&L.ras.names.length>=2);
+ if(Ls.length<2)return toast('A detecção de mudanças precisa de duas imagens com várias bandas, de datas diferentes (ex.: duas cenas Sentinel-2 do STAC).',7000);
+ const byDate=[...Ls].sort((a,b)=>String((a.stac&&a.stac.datetime)||'').localeCompare(String((b.stac&&b.stac.datetime)||'')));let ix='dnbr';
+ const sel=(id,L)=>`<select id="${id}" style="flex:1">${Ls.map(x=>`<option value="${x.id}" ${x===L?'selected':''}>${esc(x.name)}</option>`).join('')}</select>`;
+ const body=`<p style="margin-top:0">Calcula o índice em cada data e a diferença <b>antes − depois</b>. Valores positivos indicam perda de vegetação ou área queimada; negativos, rebrota ou ganho.</p>
+ <div class="row"><label>Índice</label><select id="chI" style="flex:1">${Object.entries(SR_CHG).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join('')}</select></div>
+ <fieldset style="border:1px solid #d0d7de;border-radius:6px;padding:4px 10px;margin:6px 0"><legend>Antes</legend><div class="row"><label>Imagem</label>${sel('chA',byDate[0])}</div><div class="row"><label>NIR</label><select id="chA1" style="flex:1"></select><label id="chAl" style="min-width:0;margin-left:8px"></label><select id="chA2" style="flex:1"></select></div></fieldset>
+ <fieldset style="border:1px solid #d0d7de;border-radius:6px;padding:4px 10px;margin:6px 0"><legend>Depois</legend><div class="row"><label>Imagem</label>${sel('chB',byDate.at(-1))}</div><div class="row"><label>NIR</label><select id="chB1" style="flex:1"></select><label id="chBl" style="min-width:0;margin-left:8px"></label><select id="chB2" style="flex:1"></select></div></fieldset>
+ <div class="row"><label>Fator de escala</label><select id="chS" style="flex:1">${Object.entries(SCALES_SR).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('')}</select></div>
+ <p class="muted" id="chF" style="font-size:12px"></p><div class="row"><label>Nome</label><input id="chN" type="text" style="flex:1"></div>`;
+ const v=await modal('Detecção de mudanças entre duas datas',body,[{t:'Cancelar',v:null},{t:'Calcular',primary:true,v:m=>{const q=s=>m.querySelector(s).value;return{ix,A:layerById(q('#chA')),B:layerById(q('#chB')),a1:+q('#chA1'),a2:+q('#chA2'),b1:+q('#chB1'),b2:+q('#chB2'),sc:SCALES_SR[q('#chS')],name:q('#chN').trim()}}}],m=>{
+  m.querySelector('.modal').style.minWidth='min(600px,96vw)';const q=s=>m.querySelector(s);
+  const opts=(L,b)=>L.ras.names.map((n,i)=>`<option value="${i}" ${i===b?'selected':''}>${esc(n)}</option>`).join('');
+  const up=()=>{const C=SR_CHG[ix],A=layerById(q('#chA').value),B=layerById(q('#chB').value);q('#chAl').textContent=q('#chBl').textContent=C.r2;
+   q('#chA1').innerHTML=opts(A,srBandFor(A,'NIR'));q('#chA2').innerHTML=opts(A,srBandFor(A,C.r2));q('#chB1').innerHTML=opts(B,srBandFor(B,'NIR'));q('#chB2').innerHTML=opts(B,srBandFor(B,C.r2));
+   q('#chF').textContent=`${C.ix} = ${IDX[C.ix].f.split(' — ')[0]}. ${C.fonte}`;q('#chN').value=`d${C.ix} ${(A.stac&&A.stac.datetime||'').slice(0,10)||A.name} → ${(B.stac&&B.stac.datetime||'').slice(0,10)||B.name}`;
+   q('#chS').value='none'};
+  q('#chI').onchange=()=>{ix=q('#chI').value;up()};q('#chA').onchange=up;q('#chB').onchange=up;up()});
+ if(!v||!v.A||!v.B)return;if(v.A===v.B&&v.a1===v.b1&&v.a2===v.b2)return toast('Escolha imagens (ou bandas) diferentes para antes e depois.',5000);
+ const C=SR_CHG[v.ix],fn=IDX[C.ix].fn,[,k,off]=v.sc,G=gridOf(v.A),n=G.W*G.H;
+ const out=await rasBusy(`Calculando ${C.ix} nas duas datas…`,async prog=>{const a1=rasSampler(v.A,v.a1,G),a2=rasSampler(v.A,v.a2,G),b1=rasSampler(v.B,v.b1,G),b2=rasSampler(v.B,v.b2,G),zA=!!v.A.style.zeroNA,zB=!!v.B.style.zeroNA,d=new Float32Array(n);let last=performance.now();
+  const val=(x,z)=>x!==x||(z&&x===0)?NaN:x*k+off;
+  for(let i=0;i<n;i++){const p=fn(val(a1[i],zA),val(a2[i],zA)),q=fn(val(b1[i],zB),val(b2[i],zB)),r=p-q;d[i]=isFinite(r)?r:NaN;if((i&65535)===0&&performance.now()-last>120){last=performance.now();prog(i/n);await new Promise(res=>setTimeout(res,0))}}return d});
+ const N=addRasterLayer(v.name||'d'+C.ix,{...G,bands:[out]},['d'+C.ix],v.A.srcCrs,{});N.style.mode='class';N.style.band=0;N.style.method=v.ix;rasClassify(N);N.chg={ix:v.ix,antes:v.A.name,depois:v.B.name};
+ hist('mudanca',{indice:'d'+C.ix,antes:{L:v.A.name,nir:v.a1,b2:v.a2},depois:{L:v.B.name,nir:v.b1,b2:v.b2},escala:v.sc[0],out:N.name});S.styleVer++;renderLayers();renderStyle();redraw();invalidateLayout();
+ // quadro de áreas por classe
+ const ha=G.rx*G.ry/1e4,cnt=new Array(N.style.classes.length).fill(0),ci=rasClassIndex(N.style);let tot=0,sum=0;for(let i=0;i<n;i++){const x=out[i];if(x!==x)continue;tot++;sum+=x;const j=ci(x);if(j>=0)cnt[j]++}
+ await modal(`${esc('d'+C.ix)}: área por classe`,`<p style="margin-top:0">Camada criada: <b>${esc(N.name)}</b>. Média de d${C.ix}: <b>${fmt(tot?sum/tot:NaN,3)}</b> · ${fmt(tot)} pixels com dado (${fmt(tot*ha,1)} ha).</p>
+  <table class="clt" style="width:100%"><thead><tr><th></th><th>Classe</th><th>Área (ha)</th><th>%</th></tr></thead><tbody>${N.style.classes.map((c,j)=>`<tr><td><span style="display:inline-block;width:14px;height:14px;background:${c.color};border:1px solid #8c959f"></span></td><td>${esc(c.label)}</td><td style="text-align:right">${fmt(cnt[j]*ha,2)}</td><td style="text-align:right">${fmt(tot?cnt[j]/tot*100:0,1)} %</td></tr>`).join('')}</tbody></table>
+  <p class="muted" style="font-size:12px">${esc(C.fonte)} Nuvens e sombras numa das datas aparecem como falsa mudança: use cenas sem nuvem ou a máscara de nuvens da busca STAC. Para separar as áreas, use Raster › Vetorizar e a Estatística zonal.</p>`,[{t:'Quadro (CSV)',v:'csv'},{t:'Fechar',primary:true,v:null}],m=>{m.querySelector('.modal').style.minWidth='min(560px,94vw)'}).then(a=>{if(a==='csv')download(`${safeName(N.name)}_areas.csv`,new Blob(['﻿classe;area_ha;percentual\r\n'+N.style.classes.map((c,j)=>[c.label,String((cnt[j]*ha).toFixed(4)).replace('.',','),String((tot?cnt[j]/tot*100:0).toFixed(2)).replace('.',',')].join(';')).join('\r\n')+'\r\n'],{type:'text/csv'}))});
+ return N}
+SRF.change=srChangeDialog;
+
 /* ================= menus ================= */
 srMenu('mosaic','dos','Correção atmosférica simples (DOS)…','DOS1 (complemento Semi-Automatic Classification)',srDosDialog);
 srMenu('compose','filt','Filtragem espacial (média, mediana, bordas)…','r.neighbors, r.mfilter (GRASS); filtros do SAGA',srFilterDialog);
+srMenu('tsprof','chg','Detecção de mudanças entre duas datas (dNDVI, dNBR)…','Raster calculator (dNBR); plugin Semi-Automatic Classification',srChangeDialog);
 srMenu('index','spec','Perfil espectral de pixels…','Perfil espectral (complementos Value Tool, Profile Tool)',()=>srSpecOpen(null));
 }
