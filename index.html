@@ -7197,7 +7197,7 @@ new MutationObserver(ms=>{for(const m of ms)for(const n of m.addedNodes){if(n.no
  return o.call(this,name,blob)}}
 
 /* ================= 8. roteiros da disciplina ================= */
-// Passo a passo das práticas de cada semana ao lado do mapa, com atalho para a ferramenta de cada passo.
+// Passo a passo das práticas de cada semana num painel flutuante sobre o mapa, com atalho para a ferramenta de cada passo.
 // A configuração institucional (cartolab.config.json) pode trocar os roteiros: chave "roteiros", no mesmo formato.
 const ROT_PADRAO={titulo:'Sensoriamento Remoto e SIG — Agronomia',semanas:[
  {s:1,t:'Atividade CAR — Etapa A: conhecendo o imóvel',p:[['Abrir o projeto-base ou o limite do imóvel','#bOpen'],['Acrescentar uma imagem de fundo: cena Sentinel-2 recente','#bStac'],['Conferir o SRC das camadas e anotar o datum (SIRGAS 2000) e a projeção','#mSrc'],['Medir área e perímetro do imóvel','#mMeasA'],['Comparar com a área declarada no CAR e anotar a diferença']]},
@@ -7222,20 +7222,34 @@ const rotData=()=>(typeof INST!=='undefined'&&INST&&INST.roteiros&&Array.isArray
 function rotGo(a){if(!a)return;document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));
  if(a.startsWith('#')){const el=document.querySelector(a);if(el)el.click();return}const[k,v]=a.split(':');
  if(k==='tab')return $(v==='lay'?'#tabLay':'#tabMap').click();const el=document.querySelector(`header [data-${k}="${v}"]`);if(el)el.click()}
-function rotRender(){let sec=document.getElementById('rotSec');const st=rotState();if(!st.open){if(sec)sec.remove();return}
- const D=rotData(),W=D.semanas,cur=W.find(w=>w.s===st.w)||W[0];
- if(!sec){sec=document.createElement('div');sec.className='sec';sec.id='rotSec';const left=document.getElementById('left'),act=document.getElementById('actSec');left.insertBefore(sec,act?act.nextSibling:left.firstElementChild)}
- const done=(st.d||{})[cur.s]||[],k=cur.p.filter((_,i)=>done[i]).length;
- sec.innerHTML=`<h4 style="display:flex;align-items:center;gap:6px"><span style="flex:1">Roteiro da semana</span><button class="sm" data-rot="x" title="Fechar o roteiro" aria-label="Fechar o roteiro">✕</button></h4>
-  <select data-rot="w" style="width:100%" aria-label="Semana">${W.map(w=>`<option value="${w.s}" ${w===cur?'selected':''}>Semana ${w.s} — ${esc(w.t)}</option>`).join('')}</select>
+// painel flutuante sobre o mapa: arrasta pela barra de título, recolhe e lembra a posição; no celular vira uma faixa no rodapé
+{const st=document.createElement('style');st.textContent=`#rotPanel{position:fixed;z-index:61;width:310px;max-height:min(70vh,560px);display:flex;flex-direction:column;background:#fff;border:1px solid #d0d7de;border-radius:8px;box-shadow:0 6px 20px rgba(0,0,0,.22);font-size:13px}
+#rotPanel .rpH{display:flex;align-items:center;gap:6px;padding:6px 8px;background:#f6f8fa;border-bottom:1px solid #eaeef2;border-radius:8px 8px 0 0;cursor:move;user-select:none;touch-action:none}
+#rotPanel .rpH b{flex:1;font-size:13px}#rotPanel .rpB{overflow:auto;padding:8px 10px}#rotPanel.min .rpB{display:none}#rotPanel.min .rpH{border-bottom:0;border-radius:8px}
+#rotPanel .rpH button{padding:1px 7px}
+@media (max-width:900px){#rotPanel{left:6px!important;right:6px;top:auto!important;bottom:40px;width:auto;max-height:45vh}#rotPanel .rpH{cursor:default}}`;document.head.append(st)}
+function rotPlace(el,st){if(innerWidth<900)return;const W=el.offsetWidth||310,H=el.offsetHeight||60,mt=$('#maptools'),cv0=$('#cv').getBoundingClientRect(),top0=mt?mt.getBoundingClientRect().bottom+8:cv0.top+8;
+ let x=st.x,y=st.y;if(x==null||y==null){x=cv0.left+12;y=top0}x=Math.max(0,Math.min(innerWidth-W,x));y=Math.max(0,Math.min(innerHeight-Math.min(H,60),y));el.style.left=x+'px';el.style.top=y+'px'}
+function rotRender(){let el=document.getElementById('rotPanel');const st=rotState();if(!st.open){if(el)el.remove();return}
+ const D=rotData(),W=D.semanas,cur=W.find(w=>w.s===st.w)||W[0],done=(st.d||{})[cur.s]||[],k=cur.p.filter((_,i)=>done[i]).length;
+ if(!el){el=document.createElement('section');el.id='rotPanel';el.setAttribute('aria-label','Roteiro da semana');document.body.append(el)}
+ el.classList.toggle('min',!!st.min);
+ el.innerHTML=`<div class="rpH" title="Arraste para mover"><b>Roteiro · semana ${cur.s} <span class="muted" style="font-weight:400">(${k}/${cur.p.length})</span></b><button class="sm" data-rot="m" title="${st.min?'Expandir':'Recolher'}" aria-label="${st.min?'Expandir o roteiro':'Recolher o roteiro'}">${st.min?'▢':'–'}</button><button class="sm" data-rot="x" title="Fechar o roteiro" aria-label="Fechar o roteiro">✕</button></div>
+  <div class="rpB"><select data-rot="w" style="width:100%" aria-label="Semana">${W.map(w=>`<option value="${w.s}" ${w===cur?'selected':''}>Semana ${w.s} — ${esc(w.t)}</option>`).join('')}</select>
   <div class="muted" style="font-size:12px;margin:4px 0">${k} de ${cur.p.length} passos</div>
-  <ol style="margin:0;padding-left:0;list-style:none;font-size:13px">${cur.p.map(([t,a],i)=>`<li style="display:flex;gap:6px;align-items:flex-start;padding:3px 0"><input type="checkbox" data-rot="c" data-i="${i}" ${done[i]?'checked':''} aria-label="Passo ${i+1} feito" style="margin-top:3px"><span style="flex:1${done[i]?';color:#57606a;text-decoration:line-through':''}">${i+1}. ${esc(t)}</span>${a?`<button class="sm" data-rot="go" data-a="${esc(a)}" title="Abrir a ferramenta">Abrir</button>`:''}</li>`).join('')}</ol>
-  <div class="muted" style="font-size:11px;margin-top:4px">${esc(D.titulo||'')}</div>`}
-document.addEventListener('click',e=>{const b=e.target.closest('#rotSec [data-rot]');if(!b)return;const st=rotState();
- if(b.dataset.rot==='x'){st.open=false;rotSave(st);rotRender()}else if(b.dataset.rot==='go')rotGo(b.dataset.a)});
-document.addEventListener('change',e=>{const b=e.target.closest('#rotSec [data-rot]');if(!b)return;const st=rotState();
+  <ol style="margin:0;padding-left:0;list-style:none">${cur.p.map(([t,a],i)=>`<li style="display:flex;gap:6px;align-items:flex-start;padding:3px 0"><input type="checkbox" data-rot="c" data-i="${i}" ${done[i]?'checked':''} aria-label="Passo ${i+1} feito" style="margin-top:3px"><span style="flex:1${done[i]?';color:#57606a;text-decoration:line-through':''}">${i+1}. ${esc(t)}</span>${a?`<button class="sm" data-rot="go" data-a="${esc(a)}" title="Abrir a ferramenta">Abrir</button>`:''}</li>`).join('')}</ol>
+  <div class="muted" style="font-size:11px;margin-top:6px">${esc(D.titulo||'')}</div></div>`;
+ rotPlace(el,st)}
+// arrastar pela barra de título (mouse ou toque); a posição fica guardada
+document.addEventListener('pointerdown',e=>{const h=e.target.closest('#rotPanel .rpH');if(!h||e.target.closest('button')||innerWidth<900)return;const el=h.parentElement,r=el.getBoundingClientRect(),dx=e.clientX-r.left,dy=e.clientY-r.top;
+ h.setPointerCapture(e.pointerId);const mv=ev=>{const st={x:ev.clientX-dx,y:ev.clientY-dy};rotPlace(el,st)},up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);const st=rotState();st.x=parseFloat(el.style.left);st.y=parseFloat(el.style.top);rotSave(st)};
+ h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up)});
+addEventListener('resize',()=>{const el=document.getElementById('rotPanel');if(el)rotPlace(el,rotState())});
+document.addEventListener('click',e=>{const b=e.target.closest('#rotPanel [data-rot]');if(!b)return;const st=rotState(),r=b.dataset.rot;
+ if(r==='x'){st.open=false;rotSave(st);rotRender()}else if(r==='m'){st.min=!st.min;rotSave(st);rotRender()}else if(r==='go'){rotGo(b.dataset.a);if(innerWidth<900){st.min=true;rotSave(st);rotRender()}}});
+document.addEventListener('change',e=>{const b=e.target.closest('#rotPanel [data-rot]');if(!b)return;const st=rotState();
  if(b.dataset.rot==='w'){st.w=+b.value}else if(b.dataset.rot==='c'){const w=st.w||rotData().semanas[0].s;st.d=st.d||{};st.d[w]=st.d[w]||[];st.d[w][+b.dataset.i]=b.checked}rotSave(st);rotRender()});
-function rotOpen(){const st=rotState();st.open=true;rotSave(st);if(innerWidth<900&&!document.body.classList.contains('side')&&$('#bSide'))$('#bSide').click();rotRender();document.getElementById('rotSec')?.scrollIntoView({block:'nearest'})}
+function rotOpen(){const st=rotState();st.open=true;st.min=false;rotSave(st);rotRender()}
 SRF.roteiros=rotOpen;
 {const h=$('#bHelp');if(h){const b=document.createElement('button');b.id='mRot';b.textContent='Roteiros da disciplina';h.after(b);b.onclick=()=>{document.querySelectorAll('.menu.open').forEach(m=>m.classList.remove('open'));rotOpen()}}}
 rotRender();
