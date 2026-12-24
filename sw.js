@@ -2,7 +2,7 @@
    Guarda uma cópia do aplicativo para uso offline e busca atualizações quando há internet.
    Ao publicar uma nova versão, altere VERSION (e APP_VERSION no index.html). */
 const VERSION = '3.7.0-teste';
-const CACHE = 'cartolabteste-' + VERSION;
+const CACHE = 'cartolabteste-' + VERSION + '-id2'; // -id2: renova o manifesto guardado
 const SHELL = [
   './',
   './index.html',
